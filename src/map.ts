@@ -555,8 +555,14 @@ export function chevronPosts({ start, run, side }: (typeof rails)[number], bays:
 
 const sideRoadSegments = [
   { points: [[130, 614], [86, 596], [32, 582], [-100, 570]] as Point[], halfWidth: 3.5 },
+  { points: [shrinePoint(0, 42), shrinePoint(0, 0), shrinePoint(0, -24)] as Point[], halfWidth: 2.5 },
   { points: [[969, 231], [948, 306], [998, 411], [942, 505], [992, 648], [990, 723]] as Point[], halfWidth: 1.75 },
-  { points: [[989, 412], [884, 437], [831, 515], [906, 654], [876, 761]] as Point[], halfWidth: 1.5 }
+  { points: [[989, 412], [884, 437], [831, 515], [906, 654], [876, 761]] as Point[], halfWidth: 1.5 },
+  { points: cherryPier.path, halfWidth: 2.0 },
+  { points: [[398, 749], [396, 792], [381, 840], [338, 855], [279, 858]] as Point[], halfWidth: 3.0 },
+  { points: villagePiers[0].path, halfWidth: 2.5 },
+  { points: villagePiers[1].path, halfWidth: 2.0 },
+  { points: [[330, 724], [355, 700], [407, 678], [464, 661], [525, 668], [562, 712]] as Point[], halfWidth: 2.0 }
 ].flatMap(({ points, halfWidth }) => {
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)))
   const count = 48

@@ -11,12 +11,13 @@ Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizo
   - Reduced reverse engagement hold time from `0.32s` to `0.15s` and increased reverse acceleration (`4 -> 7.5` up to `14 m/s`) so reversing works smoothly on steep hills and flat roads.
   - Updated `test/driving.test.ts` to verify unrestricted reverse and opposite-direction driving.
 
-## 2. Jungle & Gravel Side-Road Access (`8590021`)
+## 2. All 9 Jungle, Village & Side-Road Access (`8590021` + follow-up)
 - **Files:** `src/map.ts`, `src/driving.ts`, `src/chase.ts`
 - **Changes:**
-  - Added `sideRoadInfo(x, z)` in `src/map.ts` using `CatmullRomCurve3` segments for the jungle and mill gravel side roads (`places.ts`).
+  - Added `sideRoadInfo(x, z)` in `src/map.ts` using `CatmullRomCurve3` segments for all 9 side roads (`west-mill`, `shrine`, `jungle-1`, `jungle-2`, `cherryPier`, and all 4 village/pier lanes in `lots.ts`).
+  - Widened side-road entrance window (`halfWidth + 9`) and preserved `car.s` when `nearby()` returns `Infinity` far off the main loop.
   - Updated `contact()` and `drive()` in `src/driving.ts` to open side-road entrances through main-circuit boundaries, apply terrain slope + gravel grip, and keep the car bounded within the side-road shoulder corridor.
-  - Updated `drivingPose()` in `src/chase.ts` to smoothly blend vehicle elevation and surface normal to `ground(x, z)` when driving off the main circuit onto jungle roads.
+  - Updated `drivingPose()` in `src/chase.ts` to smoothly blend vehicle elevation and surface normal to `ground(x, z)` when driving off the main circuit onto side roads.
 
 ## 3. Fast Streaming Load & WebGL Memory Crash Fix (`3754356`, `f139f5c`)
 - **Files:** `src/world.ts`, `src/materials.ts`, `src/main.ts`

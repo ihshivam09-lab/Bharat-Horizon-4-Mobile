@@ -102,10 +102,10 @@ function boundary(s: number, side: number) {
 // Resolve the component into the rail, retaining tangential speed on glancing hits.
 function contact(car: Car) {
   const road = nearby(car.x, car.z)
-  car.s = wrap(road.s)
+  if (Number.isFinite(road.d)) car.s = wrap(road.s)
   const sideRoad = sideRoadInfo(car.x, car.z)
-  if (sideRoad.dist < sideRoad.halfWidth + 5.5) {
-    const maxOffset = sideRoad.halfWidth + 3.2
+  if (sideRoad.dist < sideRoad.halfWidth + 9) {
+    const maxOffset = sideRoad.halfWidth + 4.5
     if (road.d > 9 && sideRoad.dist > maxOffset) {
       const push = sideRoad.dist - maxOffset
       car.x -= push * sideRoad.nx
@@ -291,7 +291,7 @@ export function drive(car: Car, input: Input) {
     cos = Math.cos(car.yaw)
   const distance = Math.abs((car.x - p.x) * right.x + (car.z - p.z) * right.z)
   const sideRoad = sideRoadInfo(car.x, car.z)
-  const onSideRoad = distance > 9 && sideRoad.dist < sideRoad.halfWidth + 5.5
+  const onSideRoad = distance > 9 && sideRoad.dist < sideRoad.halfWidth + 9
   let slope = -gravity * dir.y * (dir.x * sin - dir.z * cos)
   if (onSideRoad) {
     const h0 = ground(car.x, car.z)
