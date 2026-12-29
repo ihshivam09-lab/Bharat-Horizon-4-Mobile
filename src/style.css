@@ -116,8 +116,9 @@ body:not(.driving, .replay) #sound { display: none; }
   align-items: center;
   padding: 0 20px clamp(20px, 4.5vh, 40px);
   background:
-    linear-gradient(to top, rgba(6, 14, 20, 0.9) 0%, rgba(6, 14, 20, 0.35) 22%, transparent 45%),
-    #0a151b url('/loading.png') center/cover no-repeat;
+    linear-gradient(to top, rgba(6, 14, 20, 0.88) 0%, rgba(6, 14, 20, 0.28) 20%, transparent 40%),
+    url('/loading.png') center / contain no-repeat,
+    #071117;
 }
 .loading-bottom {
   width: min(460px, 86vw);
@@ -1068,7 +1069,7 @@ body:not(.driving) #lap-hud, .clean #lap-hud, #rankings [hidden] { display: none
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
 }
 #preview-page .preview-overlay {
