@@ -3,10 +3,8 @@ import './leaderboard.ts'
 import {
   ALL_MENU_CARS,
   getSelectedCarId,
-  getSelectedGirCarIndex,
   getSelectedMapId,
   setSelectedCarId,
-  setSelectedGirCarIndex,
   setSelectedMapId,
   type CarId
 } from './cars.ts'
@@ -43,19 +41,29 @@ const girPhoto = '/plates/2.webp'
 
 const previewModal = document.querySelector<HTMLElement>('#car-preview-modal')
 const previewImg = document.querySelector<HTMLImageElement>('#car-preview-img')
+const previewTag = document.querySelector<HTMLElement>('#car-preview-tag')
 const previewName = document.querySelector<HTMLElement>('#car-preview-name')
-const previewMeta = document.querySelector<HTMLElement>('#car-preview-meta')
+const previewDesc = document.querySelector<HTMLElement>('#car-preview-desc')
+const previewSpecs = document.querySelector<HTMLElement>('#car-preview-specs')
 const previewSelect = document.querySelector<HTMLButtonElement>('#car-preview-select')
 const previewClose = document.querySelector<HTMLButtonElement>('#car-preview-close')
 let previewTarget: (typeof ALL_MENU_CARS)[number] | null = null
 
 function openCarPreview(car: (typeof ALL_MENU_CARS)[number]) {
-  if (!previewModal || !previewImg || !previewName || !previewMeta) return
+  if (!previewModal || !previewImg || !previewName || !previewSpecs) return
   previewTarget = car
   previewImg.src = car.preview ?? '/preview.png'
   previewImg.alt = car.name
+  if (previewTag) previewTag.textContent = car.tag
   previewName.textContent = car.name
-  previewMeta.textContent = `${car.tag} · ${car.topSpeedKmh} KM/H`
+  if (previewDesc) previewDesc.textContent = car.description
+  previewSpecs.innerHTML = `
+    <div class="car-spec-cell"><span>Top Speed</span><b>${car.topSpeedKmh} KM/H</b></div>
+    <div class="car-spec-cell"><span>Power</span><b>${car.powerHp} HP</b></div>
+    <div class="car-spec-cell"><span>Weight</span><b>${car.weightKg} KG</b></div>
+    <div class="car-spec-cell"><span>Engine</span><b>${car.engine}</b></div>
+    <div class="car-spec-cell car-spec-wide"><span>Maps</span><b>Sundarbans &amp; Gir Forest</b></div>
+  `
   previewModal.hidden = false
 }
 
@@ -70,12 +78,7 @@ previewModal?.addEventListener('click', e => {
 })
 previewSelect?.addEventListener('click', () => {
   if (previewTarget) {
-    setSelectedMapId(previewTarget.map)
-    if (previewTarget.map === 'gir' && previewTarget.girIndex !== undefined) {
-      setSelectedGirCarIndex(previewTarget.girIndex)
-    } else if (previewTarget.map === 'sundarbans') {
-      setSelectedCarId(previewTarget.id as CarId)
-    }
+    setSelectedCarId(previewTarget.id as CarId)
     renderPickers()
   }
   closeCarPreview()
@@ -97,8 +100,7 @@ function syncMapPreview() {
 
 function renderPickers() {
   const activeMap = getSelectedMapId()
-  const activeSundarbansCar = getSelectedCarId()
-  const activeGirCar = getSelectedGirCarIndex()
+  const activeCar = getSelectedCarId()
 
   if (mapPicker) {
     mapPicker.innerHTML = ''
@@ -120,10 +122,7 @@ function renderPickers() {
   if (carPicker) {
     carPicker.innerHTML = ''
     for (const car of ALL_MENU_CARS) {
-      const isSelected =
-        activeMap === 'gir'
-          ? car.map === 'gir' && car.girIndex === activeGirCar
-          : car.map === 'sundarbans' && car.id === activeSundarbansCar
+      const isSelected = car.id === activeCar
       const card = document.createElement('div')
       card.className = 'car-card' + (isSelected ? ' selected' : '')
       card.setAttribute('role', 'radio')
@@ -138,12 +137,7 @@ function renderPickers() {
         </div>
       `
       const selectThis = () => {
-        setSelectedMapId(car.map)
-        if (car.map === 'gir' && car.girIndex !== undefined) {
-          setSelectedGirCarIndex(car.girIndex)
-        } else if (car.map === 'sundarbans') {
-          setSelectedCarId(car.id as CarId)
-        }
+        setSelectedCarId(car.id as CarId)
         renderPickers()
       }
       card.querySelector('.car-preview-btn')!.addEventListener('click', e => {
@@ -211,7 +205,7 @@ export function showMap(station: number, audio: ReturnType<typeof sound>) {
     play.addEventListener('click', () => {
       audio.unlock()
       if (getSelectedMapId() === 'gir') {
-        location.href = `/gir-forest.html?car=${getSelectedGirCarIndex()}`
+        location.href = `/gir-forest.html?car=${getSelectedCarId()}`
         return
       }
       close({ station, action: 'drive' })

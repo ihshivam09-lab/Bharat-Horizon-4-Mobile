@@ -119,12 +119,14 @@
     </div>
     <div id="car-preview-modal" role="dialog" aria-modal="true" aria-label="Car Preview" hidden>
       <div class="car-preview-box">
-        <img id="car-preview-img" alt="" />
-        <div class="car-preview-bar">
-          <div>
-            <b id="car-preview-name"></b>
-            <span id="car-preview-meta"></span>
-          </div>
+        <div class="car-preview-media">
+          <img id="car-preview-img" alt="" />
+        </div>
+        <div class="car-preview-info">
+          <span id="car-preview-tag" class="car-preview-tag"></span>
+          <h3 id="car-preview-name"></h3>
+          <p id="car-preview-desc"></p>
+          <div id="car-preview-specs" class="car-preview-specs"></div>
           <div class="car-preview-actions">
             <button id="car-preview-select" type="button">Select Car</button>
             <button id="car-preview-close" type="button">Close</button>

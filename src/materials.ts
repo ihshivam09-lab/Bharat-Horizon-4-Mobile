@@ -856,7 +856,18 @@ const isMobileTex =
 
 export async function preloadScene(signal: AbortSignal) {
   const carId = getSelectedCarId()
-  const carUrl = carId === 'mclaren' ? models.mclaren : carId === 'bugatti' ? models.bugatti : models.car
+  const carUrl =
+    carId === 'mclaren'
+      ? models.mclaren
+      : carId === 'bugatti'
+        ? models.bugatti
+        : carId === 'corsa'
+          ? new URL('/models/0.car', location.origin)
+          : carId === 'falco'
+            ? new URL('/models/1.car', location.origin)
+            : carId === 'strale'
+              ? new URL('/models/2.car', location.origin)
+              : models.car
   const list = [carUrl, models.boats, models.mountains]
   if (carId === 'r34') list.push(models.driver, ...Object.values(finishes))
   await preloadAssets(list, signal)

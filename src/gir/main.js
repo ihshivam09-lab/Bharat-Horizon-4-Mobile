@@ -25,10 +25,19 @@ const staging=params.get('test')==='1'
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='bharat-horizon-gir-1'
+function parseCarParam(raw){
+  if(raw===null||raw==='')return 0
+  const map={corsa:0,falco:1,strale:2,r34:3,mclaren:4,bugatti:5}
+  if(raw in map)return map[raw]
+  const n=Number(raw)
+  return Number.isInteger(n)&&n>=0&&n<lineup.length?n:0
+}
 function settings(){
-  const carParam=Number(params.get('car'))
+  const rawCar=params.get('car')
+  const hasCarParam=rawCar!==null&&rawCar!==''
+  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<=900
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:Number.isInteger(carParam)&&carParam>=0&&carParam<lineup.length?carParam:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:false,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:parseCarParam(rawCar),assist:0,gearbox:0,quality:mobile?1:0,dynamic:true,frameLimit:mobile?1:0,traffic:true,hands:true,imperial:false,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
@@ -41,7 +50,7 @@ function settings(){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
     if(typeof p[key]==='number'&&Number.isFinite(value)){
-      if(key==='car'&&Number.isInteger(carParam)&&carParam>=0&&carParam<lineup.length)continue
+      if(key==='car'&&hasCarParam)continue
       if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
       else p[key]=clamp(value,0,key==='best'?1e6:1)
     }
@@ -89,13 +98,17 @@ export class Strada {
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,'Opening the route')
     const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
-    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
+    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()},this.prefs.car),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
-    const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
-      .then(()=>{this.state.sampleWater=game.trails.sample=this.audio.sonic.water})
-    if(this.prefs.car)await this.select(this.prefs.car)
-    else this.applyDesign()
+    const sample=Promise.race([
+      this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
+        .then(()=>{this.state.sampleWater=game.trails.sample=this.audio.sonic.water})
+        .catch(()=>{}),
+      new Promise(resolve=>setTimeout(resolve,2500))
+    ])
+    this.state.select(this.prefs.car)
+    this.applyDesign()
     this.applyPrefs()
     this.state.reset()
     this.journey.begin(this.state)

@@ -23,6 +23,7 @@ import {Landscape} from './landscape.js'
 import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
 import {vehicleData,Motor,lineup} from './motor.js'
+import {CustomMotor,loadCustomMotorScene} from './custom-motor.js'
 import {ContactTrails} from './contact-trails.js'
 import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
@@ -80,7 +81,8 @@ export class Renderer {
   constructor(canvas,report){
     this.canvas=canvas
     this.report=report
-    this.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false})
+    const mobile=globalThis.matchMedia?.('(pointer:coarse)').matches||(globalThis.innerWidth??1200)<=900
+    this.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:mobile?'low-power':'high-performance',alpha:false,stencil:false})
     this.r.info.autoReset=false
     this.r.setClearColor(0x89949e)
     this.scene=new T.Scene()
@@ -119,7 +121,7 @@ export class Renderer {
     this.position=0
     this.lens=new PhotoLens()
   }
-  async prepare(index=0,redraw){
+  async prepare(index=0,redraw,initialCar=0){
     this.handheld=handheld(globalThis.matchMedia?.('(pointer:coarse)').matches,this.canvas.clientWidth,this.canvas.clientHeight)
     const images=this.images=new SurfaceImages(this.handheld,index,this.r.capabilities.maxTextureSize,redraw)
     this.landscape=new Landscape()
@@ -204,7 +206,7 @@ export class Renderer {
     this.cubeCam.layers.enable(1)
     this.cubeCam.layers.enable(3)
     this.data[0]=data
-    await this.changeCar(0)
+    await this.changeCar(initialCar)
     this.setupPost()
     this.resize()
     this.stream(0,true)
@@ -216,13 +218,15 @@ export class Renderer {
       .finally(()=>this.models.delete(id)))
     return this.models.get(id)
   }
-  async changeCar(id,tint=lineup[id].tint){
-    if(!this.data[id])await this.model(id)
-    prepareCoachView(this.data[id])
+  async changeCar(id,tint=lineup[id]?.tint??0){
+    const customKey=lineup[id]?.customKey
+    if(!customKey&&!this.data[id])await this.model(id)
+    const activeData=customKey?this.data[0]:this.data[id]
+    prepareCoachView(activeData)
     this.crashes?.reset()
     this.cockpit?.repair?.()
     if(this.car){
-      this.crashes?.prepareBodies?.([this.data[id]])
+      this.crashes?.prepareBodies?.([activeData])
       this.car.removeFromParent()
       this.reflector.removeFromParent()
     }
@@ -232,28 +236,40 @@ export class Renderer {
     // CrashFX still owns and detaches the per-run deformed shell.
     let pair=this.garage.get(id)
     if(!pair){
-      const car=new Motor(this.data[id],this.u,common,tint,this.data[0])
-      car.traverse(o=>o.layers.set(2))
-      car.renderOrder=-40
-      // Match the exact shell projection, but run no paint, light or
-      // cabin shader behind the outer skin. The bias accommodates independent
-      // depth rounding in the colour program. Dented cars bypass this pass.
-      const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
-        side:T.DoubleSide,colorWrite:false,uniforms:car.params,
-        polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
-        vertexShader:car.material.vertexShader,
-        fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
-      }))
-      z.layers.set(9);z.visible=false;z.renderOrder=-35
-      z.name='Shell depth'
-      car.shell.add(z)
-      car.cover=z
-      // The puddle pass only needs a lighter silhouette.
-      const reflector=new Motor(this.trafficData[id],this.u,common,tint)
-      reflector.traverse(o=>o.layers.set(8))
-      reflector.renderOrder=-38
-      pair={car,reflector}
-      this.garage.set(id,pair)
+      if(customKey){
+        const gltfScene=await loadCustomMotorScene(customKey)
+        const car=new CustomMotor(activeData,gltfScene,customKey)
+        car.traverse(o=>o.layers.set(2))
+        car.renderOrder=-40
+        const reflector=new CustomMotor(this.trafficData[0],gltfScene,customKey)
+        reflector.traverse(o=>o.layers.set(8))
+        reflector.renderOrder=-38
+        pair={car,reflector}
+        this.garage.set(id,pair)
+      }else{
+        const car=new Motor(this.data[id],this.u,common,tint,this.data[0])
+        car.traverse(o=>o.layers.set(2))
+        car.renderOrder=-40
+        // Match the exact shell projection, but run no paint, light or
+        // cabin shader behind the outer skin. The bias accommodates independent
+        // depth rounding in the colour program. Dented cars bypass this pass.
+        const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
+          side:T.DoubleSide,colorWrite:false,uniforms:car.params,
+          polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
+          vertexShader:car.material.vertexShader,
+          fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
+        }))
+        z.layers.set(9);z.visible=false;z.renderOrder=-35
+        z.name='Shell depth'
+        car.shell.add(z)
+        car.cover=z
+        // The puddle pass only needs a lighter silhouette.
+        const reflector=new Motor(this.trafficData[id],this.u,common,tint)
+        reflector.traverse(o=>o.layers.set(8))
+        reflector.renderOrder=-38
+        pair={car,reflector}
+        this.garage.set(id,pair)
+      }
     }
     this.car=pair.car
     this.reflector=pair.reflector

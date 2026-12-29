@@ -97,7 +97,7 @@ export async function warmDevice(g,progress,interior=false){
   const rows=jobs.map((_,i)=>i)
   const lanes=!overlap?1:jobs.length>9&&globalThis.navigator?.hardwareConcurrency>=8?3:2
   trace?.('pipeline',lanes)
-  const compile=async()=>{
+  const compileOne=async()=>{
     while(rows.length){
       const j=rows.findIndex(i=>jobs[i][0].every(o=>!owner.has(o.material)))
       if(j===-1)break
@@ -115,9 +115,6 @@ export async function warmDevice(g,progress,interior=false){
       trace?.('queued',job,items.map(i=>i.name||i.material.name||i.material.id).join('/'))
       await task
       trace?.('linked',job)
-      // The graphics driver has linked these, but reflection on the first
-      // drawn object can still force a synchronous program log query.
-      // Complete it outside the simulation, especially for crash effects.
       for(const proxy of items){
         const program=r.properties?.get(proxy.material)?.currentProgram
         program?.getUniforms()
@@ -128,6 +125,23 @@ export async function warmDevice(g,progress,interior=false){
       step(2,'Preparing the light')
       await tick()
     }
+  }
+  if(g.handheld){
+    for(const texture of textures){
+      if(r.getContext().isContextLost())throw Error('WebGL context unavailable')
+      r.initTexture(texture)
+      step(1,'Preparing the light')
+    }
+    await Promise.race([
+      compileOne(),
+      new Promise(resolve=>setTimeout(resolve,1500))
+    ])
+    progress?.(1,'Preparing the light')
+    trace?.('warmed-handheld')
+    return
+  }
+  const compile=async()=>{
+    await compileOne()
   }
   const upload=async()=>{
     for(const texture of textures){
@@ -144,11 +158,13 @@ export async function warmDevice(g,progress,interior=false){
 export function loaderProgress(root,label,offline){
   const start=offline?.21:.03
   let value=start
+  const num=root.querySelector('.loadNumber')
   return (amount,stage)=>{
     const pct=start+(1-start)*Math.min(1,Math.max(0,amount))
     if(pct<value)return
     value=pct
     root.style.setProperty('--loaded',String(value))
+    if(num)num.textContent=Math.round(value*100)+'%'
     if(label.textContent!==stage)label.textContent=stage
   }
 }

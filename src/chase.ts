@@ -295,13 +295,36 @@ function buildCustomCar(car: T.Group, reflection: T.Texture | null, flipForward 
     const wheel = new T.Group()
     upright.add(wheel)
     if (meshes.length > 0) {
+      const spinning = meshes.filter((m) => !/caliper/i.test(m.name))
+      const spinList = spinning.length > 0 ? spinning : meshes
+      const tireMeshes = spinList.filter((m) => /tyre|tire|tread/i.test(m.name))
+      let refMeshes = tireMeshes
+      if (refMeshes.length === 0) {
+        // Pick the largest-bounds mesh (the outer rubber tire) so small asymmetric hubs/bolts don't offset the axle
+        let best = spinList[0]
+        let bestVol = -1
+        const tmpBox = new T.Box3()
+        const tmpSize = new T.Vector3()
+        for (const m of spinList) {
+          tmpBox.setFromObject(m).getSize(tmpSize)
+          const vol = tmpSize.x * tmpSize.y * tmpSize.z
+          if (vol > bestVol) {
+            bestVol = vol
+            best = m
+          }
+        }
+        refMeshes = [best]
+      }
       const wBox = new T.Box3()
-      for (const m of meshes) wBox.expandByObject(m)
+      for (const m of refMeshes) wBox.expandByObject(m)
       const center = wBox.getCenter(new T.Vector3())
       upright.position.copy(center)
       root.add(upright)
       root.updateMatrixWorld(true)
-      for (const m of meshes) wheel.attach(m)
+      for (const m of meshes) {
+        if (/caliper/i.test(m.name)) upright.attach(m)
+        else wheel.attach(m)
+      }
       baseY.push(center.y)
     } else {
       root.add(upright)
@@ -342,8 +365,135 @@ function buildCustomCar(car: T.Group, reflection: T.Texture | null, flipForward 
   }
 }
 
-export async function loadCar(reflection: T.Texture, carId: 'r34' | 'mclaren' | 'bugatti' = 'r34') {
+async function buildGirCarInSundarbans(girId: number, paintHex: string, reflection: T.Texture | null) {
+  const res = await fetch(`/models/${girId}.car`)
+  if (!res.ok) throw new Error(`Vehicle ${girId} unavailable`)
+  const buf = await res.arrayBuffer()
+  if (new Uint32Array(buf, 0, 1)[0] !== 0x31525453) throw new Error('Invalid vehicle data')
+  const [offset, wRadius, frontRadius, rear, front] = new Float32Array(buf, 4, 6)
+  let p = 28
+  const paintColor = new T.Color(paintHex)
+  function parseGroup(isWheel = false) {
+    const [n, i] = new Uint32Array(buf, p, 2)
+    p += 8
+    const v = new Int16Array(buf, p, n * 8)
+    p += n * 16
+    const idx = new Uint32Array(buf, p, i)
+    p += i * 4
+    const g = new T.BufferGeometry()
+    const pos = new Float32Array(n * 3)
+    const normal = new Int16Array(n * 3)
+    const colors = new Float32Array(n * 3)
+    const tmp = new T.Color()
+    for (let k = 0; k < n; k++) {
+      for (let j = 0; j < 3; j++) {
+        pos[k * 3 + j] = v[k * 8 + j] / 12000
+        normal[k * 3 + j] = v[k * 8 + j + 3]
+      }
+      const m = v[k * 8 + 6]
+      const occ = Math.max(0.25, v[k * 8 + 7] / 255)
+      if (m === 0) tmp.copy(paintColor)
+      else if (m === 1) tmp.setRGB(0.05, 0.08, 0.11)
+      else if (m === 2 || m === 3 || m === 6 || m === 19) tmp.setRGB(0.04, 0.04, 0.05)
+      else if (m === 4 || m === 5 || m === 15 || m === 17) tmp.setRGB(0.62, 0.64, 0.67)
+      else if (m === 7 || m === 8 || m === 9) tmp.setRGB(0.85, 0.06, 0.08)
+      else if (m === 10 || m === 11) tmp.setRGB(0.92, 0.94, 0.98)
+      else if (m === 13 || m === 16) tmp.setRGB(0.88, 0.45, 0.05)
+      else tmp.setRGB(0.15, 0.15, 0.16)
+      if (isWheel && m === 3) tmp.setRGB(0.05, 0.05, 0.06)
+      colors[k * 3] = tmp.r * occ
+      colors[k * 3 + 1] = tmp.g * occ
+      colors[k * 3 + 2] = tmp.b * occ
+    }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3))
+    g.setAttribute('normal', new T.BufferAttribute(normal, 3, true))
+    g.setAttribute('color', new T.BufferAttribute(colors, 3))
+    g.setIndex(new T.BufferAttribute(idx, 1))
+    g.computeBoundingSphere()
+    return g
+  }
+  const bodyGeo = parseGroup(false)
+  const wheelGeo = parseGroup(true)
+  const mat = new T.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.34,
+    metalness: 0.42,
+    envMap: reflection,
+    envMapIntensity: 0.95,
+    side: T.DoubleSide
+  })
+  const root = new T.Group()
+  const chassis = new T.Group()
+  const bodyMesh = new T.Mesh(bodyGeo, mat)
+  bodyMesh.castShadow = true
+  bodyMesh.receiveShadow = true
+  chassis.add(bodyMesh)
+  root.add(chassis)
+
+  const uprights: T.Group[] = []
+  const wheels: T.Group[] = []
+  const baseY: number[] = []
+  // Order: FL, FR, RL, RR
+  const coords: Array<[number, number, number]> = [
+    [-offset, frontRadius, front],
+    [offset, frontRadius, front],
+    [-offset, wRadius, rear],
+    [offset, wRadius, rear]
+  ]
+  for (const [x, r, z] of coords) {
+    const side = x < 0 ? -1 : 1
+    const upright = new T.Group()
+    upright.position.set(x, r, z)
+    const wheel = new T.Group()
+    const wMesh = new T.Mesh(wheelGeo, mat)
+    wMesh.scale.set(side, r / wRadius, side * (r / wRadius))
+    wMesh.castShadow = true
+    wheel.add(wMesh)
+    upright.add(wheel)
+    root.add(upright)
+    uprights.push(upright)
+    wheels.push(wheel)
+    baseY.push(r)
+  }
+  root.scale.setScalar(1 / meters)
+  const align = new T.Matrix4()
+  return {
+    car: root,
+    update(s: number, { center, direction, steer, normal }: Pose, driving?: Car) {
+      root.position.copy(center)
+      align.lookAt(origin, direction, normal ?? up)
+      root.quaternion.setFromRotationMatrix(align)
+      const spin = -(s / length) * turns * 2 * Math.PI
+      const height = driving ?? contacts(s, center.x, center.z, Math.atan2(direction.x, -direction.z))
+      const keys = ['fl', 'fr', 'rl', 'rr'] as const
+      wheels.forEach((wheel, i) => {
+        const side = i % 2 ? 1 : -1
+        wheel.rotation.x = driving
+          ? i < 2
+            ? driving.frontSpin + side * driving.frontDiff
+            : driving.rearSpin + side * driving.rearDiff
+          : spin
+        uprights[i].position.y = baseY[i] + height[keys[i]]
+        if (i < 2) uprights[i].rotation.y = wheelSteer(steer, side)
+      })
+      chassis.position.y = driving?.heave ?? (height.fl + height.fr + height.rl + height.rr) * 0.25
+      chassis.rotation.set(
+        driving ? driving.pitch + driving.rake : 0,
+        0,
+        driving ? driving.roll + driving.camber : 0
+      )
+    }
+  }
+}
+
+export async function loadCar(
+  reflection: T.Texture,
+  carId: 'r34' | 'mclaren' | 'bugatti' | 'corsa' | 'falco' | 'strale' = 'r34'
+) {
   const loader = new GLTFLoader()
+  if (carId === 'corsa') return buildGirCarInSundarbans(0, '#ab1e0a', reflection)
+  if (carId === 'falco') return buildGirCarInSundarbans(1, '#f2a218', reflection)
+  if (carId === 'strale') return buildGirCarInSundarbans(2, '#184e8a', reflection)
   if (carId === 'mclaren' || carId === 'bugatti') {
     const url = carId === 'mclaren' ? models.mclaren : models.bugatti
     const { scene: customCar } = await loadAsset(url, loader)

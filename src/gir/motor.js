@@ -15,6 +15,9 @@ export const lineup = [
   {name:'Corsa 6S', year:'2025', type:'Twin-turbo flat six', power:518, weight:1510, speed:305, grip:1.08, edge:.994, tint:0},
   {name:'Falco R', year:'2026', type:'Naturally aspirated V10', power:702, weight:1430, speed:335, grip:1.16, edge:1.04, tint:1},
   {name:'Strale 82', year:'1982', type:'Turbocharged V6', power:362, weight:1150, speed:278, grip:.98, edge:.955, tint:3},
+  {name:'Skyline GT-R R34', year:'1999', type:'Twin-turbo inline-6', power:330, weight:1540, speed:280, grip:1.10, edge:1.0, tint:4, customKey:'r34'},
+  {name:'McLaren MP4-21', year:'2006', type:'2.4L V8 Formula', power:780, weight:605, speed:355, grip:1.25, edge:1.08, tint:1, customKey:'mclaren'},
+  {name:'Bugatti Bolide', year:'2024', type:'8.0L W16 Quad-Turbo', power:1600, weight:1450, speed:420, grip:1.28, edge:1.10, tint:6, customKey:'bugatti'},
 ]
 export const colours=[
   ['Titanium','#626a76'],['Vermilion','#ab1e0a'],['Giallo','#f2a218'],['Alpine','#0e5148'],
