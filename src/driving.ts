@@ -182,8 +182,10 @@ function nitro(car: Car, input: Input) {
   return 14 * (1 - smooth(car.forward, 30, 52))
 }
 
+type DriveSpec = { powerScale: number; maxSpeedScale: number; gripScale: number }
+
 // Single-track model. Forces are divided by vehicle mass (m/s²).
-function integrate(car: Car, input: Input, grip: number, slope: number, drag: number, gravel: boolean) {
+function integrate(car: Car, input: Input, grip: number, slope: number, drag: number, gravel: boolean, spec?: DriveSpec) {
   const u = car.forward,
     v = car.sideways
   const speed = Math.abs(u)
@@ -224,7 +226,10 @@ function integrate(car: Car, input: Input, grip: number, slope: number, drag: nu
   const torque = powertrain(car,step,backing,slide)
   // With the wheels spinning, a change in torque mostly changes the
   // speed of the wheels. Only the remaining bite reaches the road.
-  const power = lerp(torque,1,.7*car.skid)*Math.min(10.3, (216 + 42 * smooth(speed, 26, 40)) / Math.max(1, speed))
+  const powerScale = spec?.powerScale ?? 1
+  const maxScale = spec?.maxSpeedScale ?? 1
+  const scaledSpeed = speed / maxScale
+  const power = powerScale * lerp(torque,1,.7*car.skid)*Math.min(10.3, (216 + 42 * smooth(scaledSpeed, 26, 40)) / Math.max(1, scaledSpeed))
   const scrub = fast * smooth(Math.abs(frontSlip), 0.09, 0.22)
   const thrust = car.braking ? 0 : car.gas * power * (1 - 0.8 * bite * scrub)
   const brake = footBrake * 0.94 * grip
@@ -260,7 +265,8 @@ function integrate(car: Car, input: Input, grip: number, slope: number, drag: nu
   const engine = rearDrive + frontDrive * cos - reverseDrive
   // Push along the nose even when the tires are sliding at full load.
   let forward = u + (engine + slope - fast * front * sin + nitro(car, input)) * step
-  const resistance = drag + frontBrake * cos + rearBrake + engineBrake
+  const aeroScale = 1 / (maxScale * maxScale)
+  const resistance = drag * aeroScale + frontBrake * cos + rearBrake + engineBrake
   forward -= clamp(forward, -resistance * step, resistance * step)
 
   // At speed only the moment of the tire forces and yaw damping turn
@@ -286,7 +292,7 @@ function integrate(car: Car, input: Input, grip: number, slope: number, drag: nu
 }
 
 // Return whether a physical boundary constrained the car this tick.
-export function drive(car: Car, input: Input) {
+export function drive(car: Car, input: Input, spec?: DriveSpec) {
   const { dir, p, right } = frame(car.s)
   const u = car.forward,
     v = car.sideways
@@ -310,12 +316,12 @@ export function drive(car: Car, input: Input) {
   // surface film, shearing loose aggregate accounts for most resistance.
   const adhesion = 1 - .88*Math.max(car.skid,car.lock)
   const load = lerp(1,car.verticalLoad,.17*adhesion)
-  const grip = gravity * lerp(friction[material]*(1+(.004-.031*damp)*adhesion), 0.92, verge)*load
+  const grip = (spec?.gripScale ?? 1) * gravity * lerp(friction[material]*(1+(.004-.031*damp)*adhesion), 0.92, verge)*load
   // Work spent pushing soft soil aside, plus the speed-dependent cost
   // of clearing water. Ramp in from rest without changing hill starts.
   const plough = damp * (.07 + damp * .0005 * u * u * smooth(Math.abs(u), 14, 24))
   const drag = 0.34 + 0.0024 * u * u + verge * (1 + Math.abs(u) * 0.5) + plough
-  const lateral = integrate(car, input, grip, slope, drag, material === 'Gravel')
+  const lateral = integrate(car, input, grip, slope, drag, material === 'Gravel', spec)
   car.impact *= Math.exp(-14*step)
   const hit = contact(car)
 

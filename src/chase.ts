@@ -234,8 +234,110 @@ function seatDriver(chassis: T.Object3D, model: T.Group, reflection: T.Texture) 
   }
 }
 
-export async function loadCar(reflection: T.Texture) {
+function buildCustomCar(car: T.Group, reflection: T.Texture | null) {
+  const root = new T.Group()
+  const chassis = new T.Group()
+  chassis.name = 'Chassis'
+  root.add(chassis)
+  root.scale.setScalar(1 / meters)
+
+  car.updateMatrixWorld(true)
+  const box = new T.Box3().setFromObject(car)
+  car.position.y -= box.min.y
+  chassis.add(car)
+  car.updateMatrixWorld(true)
+
+  car.traverse(part => {
+    if (part instanceof T.Mesh) {
+      part.frustumCulled = false
+      part.castShadow = false
+      part.receiveShadow = false
+      const mats = Array.isArray(part.material) ? part.material : [part.material]
+      for (const m of mats) {
+        if (m && 'envMap' in m) {
+          (m as T.MeshStandardMaterial).envMap = reflection ?? null
+        }
+      }
+    }
+  })
+
+  const corners: { meshes: T.Mesh[]; tag: 'FL' | 'FR' | 'RL' | 'RR' }[] = [
+    { tag: 'FL', meshes: [] },
+    { tag: 'FR', meshes: [] },
+    { tag: 'RL', meshes: [] },
+    { tag: 'RR', meshes: [] }
+  ]
+  car.traverse(node => {
+    if (!(node instanceof T.Mesh)) return
+    const n = node.name.toUpperCase()
+    if (n.includes('CALIPER') || n.includes('STEERING_WHEEL')) return
+    if (n.includes('WHEEL_FL')) corners[0].meshes.push(node)
+    else if (n.includes('WHEEL_FR')) corners[1].meshes.push(node)
+    else if (n.includes('WHEEL_RL') || n.includes('WHEEL_BL')) corners[2].meshes.push(node)
+    else if (n.includes('WHEEL_RR') || n.includes('WHEEL_BR')) corners[3].meshes.push(node)
+  })
+
+  const uprights: T.Group[] = []
+  const wheels: T.Group[] = []
+  const baseY: number[] = []
+  for (const { meshes } of corners) {
+    const upright = new T.Group()
+    const wheel = new T.Group()
+    upright.add(wheel)
+    if (meshes.length > 0) {
+      const wBox = new T.Box3()
+      for (const m of meshes) wBox.expandByObject(m)
+      const center = wBox.getCenter(new T.Vector3())
+      upright.position.copy(center)
+      root.add(upright)
+      root.updateMatrixWorld(true)
+      for (const m of meshes) wheel.attach(m)
+      baseY.push(center.y)
+    } else {
+      root.add(upright)
+      baseY.push(radius)
+    }
+    uprights.push(upright)
+    wheels.push(wheel)
+  }
+
+  const align = new T.Matrix4()
+  return {
+    car: root,
+    update(s: number, { center, direction, steer, normal }: Pose, driving?: Car) {
+      root.position.copy(center)
+      align.lookAt(origin, direction, normal ?? up)
+      root.quaternion.setFromRotationMatrix(align)
+      const spin = -(s / length) * turns * 2 * Math.PI
+      const height = driving ?? contacts(s, center.x, center.z, Math.atan2(direction.x, -direction.z))
+      const keys = ['fl', 'fr', 'rl', 'rr'] as const
+      wheels.forEach((wheel, i) => {
+        const side = i % 2 ? 1 : -1
+        wheel.rotation.x = driving
+          ? i < 2
+            ? driving.frontSpin + side * driving.frontDiff
+            : driving.rearSpin + side * driving.rearDiff
+          : spin
+        uprights[i].position.y = baseY[i] + height[keys[i]]
+        if (i < 2) uprights[i].rotation.y = wheelSteer(steer, side)
+      })
+      chassis.position.y = driving?.heave ?? (height.fl + height.fr + height.rl + height.rr) * 0.25
+      chassis.rotation.set(
+        driving ? driving.pitch + driving.rake : 0,
+        0,
+        driving ? driving.roll + driving.camber : 0
+      )
+    }
+  }
+}
+
+export async function loadCar(reflection: T.Texture, carId: 'r34' | 'mclaren' | 'bugatti' = 'r34') {
   const loader = new GLTFLoader()
+  if (carId === 'mclaren' || carId === 'bugatti') {
+    const url = carId === 'mclaren' ? models.mclaren : models.bugatti
+    const { scene: customCar } = await loadAsset(url, loader)
+    return buildCustomCar(customCar, reflection)
+  }
   const [{ scene: car }, { scene: person }, spray, surfaces] = await Promise.all([
     loadAsset(models.car, loader),
     loadAsset(models.driver, loader),

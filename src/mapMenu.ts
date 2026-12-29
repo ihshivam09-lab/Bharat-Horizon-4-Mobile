@@ -1,5 +1,6 @@
 import { Vector2 } from 'three'
 import './leaderboard.ts'
+import { CAR_LIST, getSelectedCarId, setSelectedCarId } from './cars.ts'
 import { length, meters } from './map.ts'
 import { course, mapWidth, mapHeight, mapPoint, pickRoad } from './mapProjection.ts'
 import type { sound } from './sound.ts'
@@ -17,9 +18,37 @@ const marker = document.querySelector<HTMLElement>('#marker')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const shortcuts = document.querySelector<HTMLDetailsElement>('#shortcuts')!
+const carPicker = document.querySelector<HTMLElement>('#car-picker')
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
 shortcuts.open = !compact.matches
 compact.addEventListener('change', () => { shortcuts.open = !compact.matches })
+
+if (carPicker) {
+  const renderCars = () => {
+    const activeId = getSelectedCarId()
+    carPicker.innerHTML = ''
+    for (const car of CAR_LIST) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'car-card' + (car.id === activeId ? ' selected' : '')
+      btn.setAttribute('role', 'radio')
+      btn.setAttribute('aria-checked', String(car.id === activeId))
+      btn.innerHTML = `
+        <img class="car-thumb" src="${car.preview}" alt="${car.name}" draggable="false" />
+        <div class="car-info">
+          <div class="car-name">${car.name}</div>
+          <div class="car-meta"><span>${car.tag}</span><b>${car.topSpeedKmh} KM/H</b></div>
+        </div>
+      `
+      btn.addEventListener('click', () => {
+        setSelectedCarId(car.id)
+        renderCars()
+      })
+      carPicker.append(btn)
+    }
+  }
+  renderCars()
+}
 
 export function showMap(station: number, audio: ReturnType<typeof sound>) {
   if (!photo.src) {

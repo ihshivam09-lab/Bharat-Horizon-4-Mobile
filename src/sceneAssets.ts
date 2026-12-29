@@ -35,6 +35,8 @@ async function download(url: URL, priority: RequestPriority) {
 
 export const models = {
   car: new URL('../assets/r34/r34.glb', import.meta.url),
+  mclaren: new URL('../assets/cars/mclaren-mp421.glb', import.meta.url),
+  bugatti: new URL('../assets/cars/bugatti-bolide.glb', import.meta.url),
   driver: new URL('../assets/r34/driver.glb', import.meta.url),
   boats: new URL('../assets/boats/skiffs.glb', import.meta.url),
   mountains: new URL('../assets/world/massif.bin', import.meta.url)

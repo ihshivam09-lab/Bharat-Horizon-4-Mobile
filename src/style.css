@@ -450,8 +450,8 @@ body:not(.driving) #status,
   }
 }
 
-body:not(.mapping) :is(#actions, #shortcuts),
-.clean :is(#actions, #shortcuts),
+body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
+.clean :is(#actions, #shortcuts, #car-picker),
 .mapping canvas,
 .clean #aerial svg {
   display: none;
@@ -535,6 +535,88 @@ body:not(.mapping) :is(#actions, #shortcuts),
   pointer-events: none;
   right: calc(var(--rail) + var(--edge));
   top: var(--edge);
+}
+#car-picker {
+  position: absolute;
+  bottom: calc(var(--edge) + 68px);
+  left: var(--edge);
+  right: calc(var(--rail) + var(--edge));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 5;
+}
+.car-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 10px;
+  background: rgba(11, 24, 29, 0.78);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #f4f7f9;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: 0 4px 16px rgba(4, 20, 24, 0.45);
+}
+.car-card:hover {
+  border-color: rgba(255, 189, 56, 0.65);
+  transform: translateY(-1px);
+}
+.car-card.selected {
+  background: rgba(20, 42, 50, 0.92);
+  border-color: #ffbd38;
+  box-shadow: 0 0 0 1px #ffbd38, 0 6px 18px rgba(255, 189, 56, 0.25);
+}
+.car-thumb {
+  width: 72px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+.car-info {
+  text-align: left;
+  line-height: 1.2;
+}
+.car-name {
+  font: 700 13px system-ui;
+  color: #fff;
+  white-space: nowrap;
+}
+.car-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font: 600 11px system-ui;
+  color: #9cb6c0;
+}
+.car-meta b {
+  color: #ffbd38;
+  font-weight: 800;
+}
+@media (max-width: 900px), (max-height: 580px) {
+  #car-picker {
+    bottom: calc(var(--edge) + 56px);
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .car-card {
+    padding: 4px 9px 4px 6px;
+    gap: 7px;
+  }
+  .car-thumb {
+    width: 54px;
+    height: 30px;
+  }
+  .car-name { font-size: 11px; }
+  .car-meta { font-size: 10px; gap: 5px; }
 }
 #actions {
   position: absolute;

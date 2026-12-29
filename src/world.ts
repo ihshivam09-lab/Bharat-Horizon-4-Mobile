@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { roadReflection, uploadArtwork } from './materials.ts'
+import { type CarId, getSelectedCarId } from './cars.ts'
 import { Props, V, windTime } from './geometry.ts'
 import { loadCar } from './chase.ts'
 import { bakeAmbient } from './ambientOcclusion.ts'
@@ -81,7 +82,8 @@ export async function buildWorld(
   renderer: T.WebGLRenderer,
   progress: (fraction: number) => void,
   aerial = false,
-  mobile = false
+  mobile = false,
+  carId: CarId = getSelectedCarId()
 ) {
   renderer.shadowMap.enabled = !mobile
   renderer.shadowMap.type = T.PCFShadowMap
@@ -108,7 +110,7 @@ export async function buildWorld(
     }
   }
   const assetsPromise = Promise.all([
-    loadCar(envTex), moorings(scene, envTex), mountains(scene),
+    loadCar(envTex, carId), moorings(scene, envTex), mountains(scene),
     uploadArtwork(renderer, fraction => report(0.15 + 0.85 * fraction), mobile)
   ])
   T.MathUtils.seededRandom(34)

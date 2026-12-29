@@ -1,8 +1,16 @@
 # Bharat Horizon (Mobile) — Change Log
 
-Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizon4mobile.vercel.app`) without modifying any 3D models, textures, or audio assets.
+Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizon4mobile.vercel.app`) without modifying any existing world/audio/R34 assets.
 
 ---
+
+## 0A. 3-Car Selector & Custom Vehicle Physics (Latest)
+- **Files:** `src/cars.ts`, `src/chase.ts`, `src/driving.ts`, `src/world.ts`, `src/main.ts`, `src/materials.ts`, `src/sceneAssets.ts`, `src/mapMenu.ts`, `index.html`, `src/style.css`, `assets/cars/mclaren-mp421.glb`, `assets/cars/bugatti-bolide.glb`, `public/cars/*.png`
+- **Changes:**
+  - Added **2006 McLaren MP4-21** (`315 KM/H`, F1 Aero) and **2021 Bugatti Bolide** (`380 KM/H`, Hypercar) alongside **Skyline GT-R R34** (`250 KM/H`, JDM Drift).
+  - Rigged all 4 wheel spin & front steering pivots (`spinPivot.attach`) for both new cars so tyres spin and steer cleanly on the road.
+  - Added per-car top speed, acceleration, and grip scaling in `src/driving.ts`.
+  - Added `#car-picker` on the starting map screen showing real 3D preview thumbnails, car names, class tags, and top speeds.
 
 ## 0. Map-Wide Solid Obstacles, Pier Deck & Lake Colliders (Latest)
 - **Files:** `src/colliders.ts`, `src/geometry.ts`, `src/driving.ts`, `src/chase.ts`

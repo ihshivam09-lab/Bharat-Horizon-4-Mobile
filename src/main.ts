@@ -1,5 +1,6 @@
 import { showMap, type MapChoice } from './mapMenu.ts'
 import { buildWorld, worldRenderer } from './world.ts'
+import { CARS, getSelectedCarId } from './cars.ts'
 import { installTerrainOcclusion } from './visibility.ts'
 import { renderScale } from './resolution.ts'
 import { glassSpray } from './spray.ts'
@@ -247,7 +248,7 @@ function simulate(dt: number) {
     elapsed -= step
     if (round === 1 && !lap.ticks && !input.throttle && !input.brake && !input.nitro) continue
     Object.assign(previous, car)
-    const hit = drive(car, input)
+    const hit = drive(car, input, CARS[getSelectedCarId()])
     if (lap.ticks < maxTicks) {
       lap.record(input)
       lap.advance(car, hit)

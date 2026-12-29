@@ -1,4 +1,5 @@
 import { assetBlob, finishes, models, preloadAssets } from './sceneAssets.ts'
+import { getSelectedCarId } from './cars.ts'
 import { earthenware } from './earthenware.ts'
 import { hardwareFinish } from './castIron.ts'
 import { paintedBottle } from './appliances.ts'
@@ -854,7 +855,11 @@ const isMobileTex =
     (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches))
 
 export async function preloadScene(signal: AbortSignal) {
-  await preloadAssets([...Object.values(models), ...Object.values(finishes)], signal)
+  const carId = getSelectedCarId()
+  const carUrl = carId === 'mclaren' ? models.mclaren : carId === 'bugatti' ? models.bugatti : models.car
+  const list = [carUrl, models.boats, models.mountains]
+  if (carId === 'r34') list.push(models.driver, ...Object.values(finishes))
+  await preloadAssets(list, signal)
   if (!signal.aborted) {
     await preloadAssets([...artwork.values()], signal)
   }
