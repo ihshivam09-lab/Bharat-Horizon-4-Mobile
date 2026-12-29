@@ -17,6 +17,7 @@ import { foldedLeaves } from './leaflets.ts'
 import { TreeDetail } from './treeDetail.ts'
 import { coarseWood, woodMaterial, woodRange } from './treeWood.ts'
 import { buttress, fernCrown, gardenAzalea, rootBark, waxyLeaves } from './understory.ts'
+import { registerObstacle } from './colliders.ts'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -1326,6 +1327,7 @@ export class Props {
     rotation: number | T.Quaternion = 0,
     anchor?: { x: number; z: number }
   ) {
+    registerObstacle(shape, x, y, z, w, h, d, rotation)
     // Tiny fittings in the village make up thousands of instances. Keep
     // them out of the reflection cube and fade them in smaller batches.
     // Long members (rails, beams and overhead wires) keep their silhouettes.

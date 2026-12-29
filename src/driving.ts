@@ -1,4 +1,5 @@
 import { bridgeClearance, bridges, clamp, frame, ground, lerp, meters, moisture, nearby, rails, retainingWalls, sideRoadInfo, smooth, surface, wrap } from './map.ts'
+import { collideWorld } from './colliders.ts'
 import { idle, powertrain } from './powertrain.ts'
 import { radius, runningGear, suspend, wheelbase } from './ride.ts'
 
@@ -106,6 +107,7 @@ function contact(car: Car) {
   const sideRoad = sideRoadInfo(car.x, car.z)
   if (sideRoad.dist < sideRoad.halfWidth + 9) {
     const maxOffset = sideRoad.halfWidth + 4.5
+    let sideHit = false
     if (road.d > 9 && sideRoad.dist > maxOffset) {
       const push = sideRoad.dist - maxOffset
       car.x -= push * sideRoad.nx
@@ -120,11 +122,12 @@ function contact(car: Car) {
         car.forward -= 1.05 * impact * along
         car.sideways -= 1.05 * impact * across
       }
-      return true
+      sideHit = true
     }
-    return false
+    return collideWorld(car) || sideHit
   }
-  if (road.d < 3) return false
+  const objHit = collideWorld(car)
+  if (road.d < 3) return objHit
   const { p, right } = frame(car.s)
   const side = Math.sign((car.x - p.x) * right.x + (car.z - p.z) * right.z)
   const nx = side * right.x,
@@ -136,7 +139,7 @@ function contact(car: Car) {
   const edge = boundary(car.s, side)
   const extent = (0.9 * Math.abs(across) + 2.3 * Math.abs(along)) / meters
   const penetration = (car.x - p.x) * nx + (car.z - p.z) * nz + extent - edge
-  if (penetration <= 0) return false
+  if (penetration <= 0) return objHit
   car.x -= penetration * nx
   car.z -= penetration * nz
   const impact = along * car.forward + across * car.sideways

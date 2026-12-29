@@ -4,6 +4,13 @@ Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizo
 
 ---
 
+## 0. Map-Wide Solid Obstacles, Pier Deck & Lake Colliders (Latest)
+- **Files:** `src/colliders.ts`, `src/geometry.ts`, `src/driving.ts`, `src/chase.ts`
+- **Changes:**
+  - Created `src/colliders.ts` with a spatial-hash 2D OBB collider grid (`registerObstacle`, `collideWorld`) using 3 bumper/chassis circles along the car.
+  - Hooked `Props.place()` in `src/geometry.ts` to automatically register solid walls, houses, sheds, net racks, crates, poles, stone walls, lumber stacks, and tree trunks within car height (`0.32m–2.15m`) while keeping all drivable roads/lanes clear.
+  - Added `pierHeight(x, z)` and pier side-rail/end-stop + lake shoreline (`shore(x)`) boundaries so cars drive cleanly on top of wooden piers without sinking and cannot enter deep lake water.
+
 ## 1. Unrestricted Reverse & Driving Back (Latest)
 - **Files:** `src/driving.ts`, `test/driving.test.ts`
 - **Changes:**

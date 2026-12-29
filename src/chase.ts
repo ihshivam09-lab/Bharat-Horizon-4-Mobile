@@ -2,6 +2,7 @@ import { finishes, loadAsset, models } from './sceneAssets.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { at, frame, ground, length, lerp, meters, nearby, roadProfile, shop, smooth, wrap } from './map.ts'
+import { pierHeight } from './colliders.ts'
 import { carSurfaces, finishCar } from './skyline.ts'
 import { fitAfterfire } from './afterfire.ts'
 import { type Car, wheelbase } from './driving.ts'
@@ -101,7 +102,11 @@ export function drivingPose(car: Car) {
   const onDeck = (x: number, z: number) => -(normal.x * x + normal.z * z) / normal.y
   const grade = onDeck(dx - lateral * right.x, dz - lateral * right.z)
   let centerY = p.y + grade + (leftY + rightY) * 0.5
-  if (terrainBlend > 0) {
+  const pierY = pierHeight(car.x, car.z)
+  if (pierY !== null) {
+    centerY = pierY
+    normal.set(0, 1, 0)
+  } else if (terrainBlend > 0) {
     const ty = ground(car.x, car.z) + 0.13
     const eps = 0.8
     const hx = (ground(car.x + eps, car.z) - ground(car.x - eps, car.z)) / (2 * eps * meters)
