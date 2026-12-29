@@ -234,32 +234,20 @@ function seatDriver(chassis: T.Object3D, model: T.Group, reflection: T.Texture) 
   }
 }
 
-function buildCustomCar(car: T.Group, reflection: T.Texture | null) {
+function buildCustomCar(car: T.Group, reflection: T.Texture | null, flipForward = false) {
   const root = new T.Group()
   const chassis = new T.Group()
   chassis.name = 'Chassis'
   root.add(chassis)
-  root.scale.setScalar(1 / meters)
 
+  if (flipForward) {
+    car.rotation.y = Math.PI
+  }
   car.updateMatrixWorld(true)
   const box = new T.Box3().setFromObject(car)
   car.position.y -= box.min.y
   chassis.add(car)
-  car.updateMatrixWorld(true)
-
-  car.traverse(part => {
-    if (part instanceof T.Mesh) {
-      part.frustumCulled = false
-      part.castShadow = false
-      part.receiveShadow = false
-      const mats = Array.isArray(part.material) ? part.material : [part.material]
-      for (const m of mats) {
-        if (m && 'envMap' in m) {
-          (m as T.MeshStandardMaterial).envMap = reflection ?? null
-        }
-      }
-    }
-  })
+  root.updateMatrixWorld(true)
 
   const corners: { meshes: T.Mesh[]; tag: 'FL' | 'FR' | 'RL' | 'RR' }[] = [
     { tag: 'FL', meshes: [] },
@@ -267,14 +255,36 @@ function buildCustomCar(car: T.Group, reflection: T.Texture | null) {
     { tag: 'RL', meshes: [] },
     { tag: 'RR', meshes: [] }
   ]
-  car.traverse(node => {
-    if (!(node instanceof T.Mesh)) return
-    const n = node.name.toUpperCase()
+  const tmpBox = new T.Box3()
+  const tmpCenter = new T.Vector3()
+
+  car.traverse(part => {
+    if (!(part instanceof T.Mesh)) return
+    part.frustumCulled = false
+    part.castShadow = false
+    part.receiveShadow = false
+    const mats = Array.isArray(part.material) ? part.material : [part.material]
+    for (const m of mats) {
+      if (!m) continue
+      if ('envMap' in m) {
+        (m as T.MeshStandardMaterial).envMap = reflection ?? null
+      }
+      const mn = (m.name || '').toLowerCase()
+      if ((mn.includes('tyre') || mn.includes('tread')) && 'envMapIntensity' in m) {
+        (m as T.MeshStandardMaterial).envMapIntensity = 0.25
+      }
+    }
+
+    const n = part.name.toUpperCase()
     if (n.includes('CALIPER') || n.includes('STEERING_WHEEL')) return
-    if (n.includes('WHEEL_FL')) corners[0].meshes.push(node)
-    else if (n.includes('WHEEL_FR')) corners[1].meshes.push(node)
-    else if (n.includes('WHEEL_RL') || n.includes('WHEEL_BL')) corners[2].meshes.push(node)
-    else if (n.includes('WHEEL_RR') || n.includes('WHEEL_BR')) corners[3].meshes.push(node)
+    if (n.includes('WHEEL_')) {
+      tmpBox.setFromObject(part)
+      tmpBox.getCenter(tmpCenter)
+      const isLeft = tmpCenter.x < 0
+      const isFront = tmpCenter.z < 0
+      const idx = (isFront ? 0 : 2) + (isLeft ? 0 : 1)
+      corners[idx].meshes.push(part)
+    }
   })
 
   const uprights: T.Group[] = []
@@ -301,6 +311,7 @@ function buildCustomCar(car: T.Group, reflection: T.Texture | null) {
     wheels.push(wheel)
   }
 
+  root.scale.setScalar(1 / meters)
   const align = new T.Matrix4()
   return {
     car: root,
@@ -336,7 +347,7 @@ export async function loadCar(reflection: T.Texture, carId: 'r34' | 'mclaren' | 
   if (carId === 'mclaren' || carId === 'bugatti') {
     const url = carId === 'mclaren' ? models.mclaren : models.bugatti
     const { scene: customCar } = await loadAsset(url, loader)
-    return buildCustomCar(customCar, reflection)
+    return buildCustomCar(customCar, reflection, carId === 'mclaren')
   }
   const [{ scene: car }, { scene: person }, spray, surfaces] = await Promise.all([
     loadAsset(models.car, loader),

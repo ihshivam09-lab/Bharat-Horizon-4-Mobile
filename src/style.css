@@ -538,7 +538,7 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
 }
 #map-picker {
   position: absolute;
-  bottom: calc(var(--edge) + 132px);
+  bottom: calc(var(--edge) + 156px);
   left: var(--edge);
   right: calc(var(--rail) + var(--edge));
   display: flex;
@@ -585,18 +585,18 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
   right: calc(var(--rail) + var(--edge));
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   pointer-events: none;
   z-index: 5;
 }
 .car-badge {
-  width: 72px;
-  height: 40px;
-  border-radius: 6px;
+  width: 112px;
+  height: 62px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #1b3640, #0d1d24);
   border: 1px solid rgba(255, 189, 56, 0.35);
   color: #ffbd38;
-  font: 900 15px system-ui;
+  font: 900 18px system-ui;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -626,10 +626,10 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
   box-shadow: 0 0 0 1px #ffbd38, 0 6px 18px rgba(255, 189, 56, 0.25);
 }
 .car-thumb {
-  width: 72px;
-  height: 40px;
+  width: 112px;
+  height: 62px;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
 }
@@ -656,7 +656,7 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
 }
 @media (max-width: 900px), (max-height: 580px) {
   #map-picker {
-    bottom: calc(var(--edge) + 104px);
+    bottom: calc(var(--edge) + 116px);
     gap: 6px;
   }
   .map-pill {
@@ -675,10 +675,10 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
     gap: 7px;
   }
   .car-thumb, .car-badge {
-    width: 50px;
-    height: 28px;
+    width: 82px;
+    height: 46px;
   }
-  .car-badge { font-size: 12px; }
+  .car-badge { font-size: 14px; }
   .car-name { font-size: 11px; }
   .car-meta { font-size: 10px; gap: 5px; }
 }
@@ -1209,6 +1209,8 @@ body:not(.driving) #lap-hud, .clean #lap-hud, #rankings [hidden] { display: none
   inset: 0;
   z-index: 60;
   background: #071318;
+  display: grid;
+  place-items: center;
   transition: opacity 320ms ease;
 }
 #preview-page.hidden {
@@ -1216,15 +1218,16 @@ body:not(.driving) #lap-hud, .clean #lap-hud, #rankings [hidden] { display: none
   pointer-events: none;
 }
 #preview-page .preview-bg {
-  position: fixed;
-  inset: 0;
-  width: 100dvw;
-  height: 100dvh;
-  object-fit: fill;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
+  object-fit: cover;
   object-position: center;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
 }
 #preview-page .preview-overlay {
-  position: relative;
+  position: fixed;
+  inset: 0;
   z-index: 1;
   width: 100%;
   height: 100%;
