@@ -99,20 +99,38 @@ export async function buildWorld(
   for (const object of [sky, sun, skyLight]) object.layers.enable(1)
   const probe = mobile ? null : reflections(renderer, scene, sky)
   if (probe) roadReflection.value = probe.texture
+  const envTex = probe ? probe.texture : (null as unknown as T.Texture)
+  let maxProgress = 0
+  const report = (v: number) => {
+    if (v > maxProgress) {
+      maxProgress = v
+      progress(v)
+    }
+  }
+  const assetsPromise = Promise.all([
+    loadCar(envTex), moorings(scene, envTex), mountains(scene),
+    uploadArtwork(renderer, fraction => report(0.15 + 0.85 * fraction), mobile)
+  ])
   T.MathUtils.seededRandom(34)
   const props = new Props()
   const time = landscape(scene, props)
+  report(0.03)
   await nextFrame(mobile)
   const roadMesh = roads(scene, props)
+  report(0.06)
   await nextFrame(mobile)
   places(scene, props)
+  report(0.09)
   await nextFrame(mobile)
   plant(props)
+  report(0.11)
   await nextFrame(mobile)
   const flutter = mobile ? (() => {}) : petals(scene, roadMesh.geometry)
   const finishCrowns = props.flush(scene, aerial)
+  report(0.13)
   await nextFrame(mobile)
   const showMeadow = props.cover.build(scene, windTime)
+  report(0.15)
   await nextFrame(mobile)
   // Bake the roadside transforms once. Wind, grass and falling petals are
   // animated in shaders or instance buffers, independent of world matrices.
@@ -120,11 +138,7 @@ export async function buildWorld(
   scene.traverse(node => {
     if (node !== sun && node !== sun.target && node !== sky) node.matrixAutoUpdate = false
   })
-  const envTex = probe ? probe.texture : (null as unknown as T.Texture)
-  const [vehicle, floatBoats, reflectMountains] = await Promise.all([
-    loadCar(envTex), moorings(scene, envTex), mountains(scene),
-    uploadArtwork(renderer, progress, mobile)
-  ])
+  const [vehicle, floatBoats, reflectMountains] = await assetsPromise
   scene.add(vehicle.car)
   floatBoats(0, new V())
   if (!mobile) {

@@ -485,7 +485,11 @@ async function prepareDrive() {
   positionCamera()
   selectScenery()
   sky.position.copy(camera.position)
-  if (isMobile) return
+  if (isMobile) {
+    setProgress(0.95)
+    await renderer.compileAsync(scene, camera)
+    return
+  }
   drawShadow(renderer)
   reflectMountains(renderer,camera.position)
   probe?.update(vehicle.car.visible ? vehicle.car : camera)

@@ -869,7 +869,7 @@ async function decodeTile(blob: Blob) {
         imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'
       })
       if (isMobileTex) {
-        const maxDim = 512
+        const maxDim = 256
         const largest = Math.max(bmp.width, bmp.height)
         if (largest > maxDim) {
           const scale = maxDim / largest
@@ -878,7 +878,7 @@ async function decodeTile(blob: Blob) {
           const resized = await createImageBitmap(bmp, {
             resizeWidth: w,
             resizeHeight: h,
-            resizeQuality: 'medium'
+            resizeQuality: 'low'
           })
           bmp.close()
           return resized
@@ -898,21 +898,22 @@ async function decodeTile(blob: Blob) {
 export async function uploadArtwork(renderer:T.WebGLRenderer, progress:(fraction:number)=>void, mobile=false){
   let uploaded=0
   const sources = new Set([...arrays.values()].flat())
-  const entries = Array.from(artwork)
-  const batchSize = mobile ? 6 : entries.length
-  for(let i=0;i<entries.length;i+=batchSize){
-    const batch = entries.slice(i, i+batchSize)
-    await Promise.all(batch.map(async ([map, url]) => {
+  const queue = Array.from(artwork).values()
+  const workers = mobile ? 8 : artwork.size
+  async function worker(){
+    for(const [map, url] of queue){
       map.image = await decodeTile(await assetBlob(url))
       map.flipY = map.image instanceof HTMLImageElement
       map.needsUpdate = true
       if(!sources.has(map))renderer.initTexture(map)
-      progress(++uploaded/artwork.size)
-    }))
-    if(mobile && i+batchSize < entries.length){
-      await new Promise<void>(r => requestAnimationFrame(() => r()))
+      const count = ++uploaded
+      progress(count/artwork.size)
+      if(mobile && count % 4 === 0){
+        await new Promise<void>(r => requestAnimationFrame(() => r()))
+      }
     }
   }
+  await Promise.all(Array.from({length: Math.min(workers, artwork.size)}, worker))
   const fillArrays=()=>{
     for (const [pair,layers] of arrays) {
       // Size the immutable storage from the decoded artwork. A partial
