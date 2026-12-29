@@ -1,4 +1,4 @@
-import { bridgeClearance, bridges, clamp, frame, lerp, meters, moisture, nearby, rails, retainingWalls, smooth, surface, wrap } from './map.ts'
+import { bridgeClearance, bridges, clamp, frame, ground, lerp, meters, moisture, nearby, rails, retainingWalls, sideRoadInfo, smooth, surface, wrap } from './map.ts'
 import { idle, powertrain } from './powertrain.ts'
 import { radius, runningGear, suspend, wheelbase } from './ride.ts'
 
@@ -103,6 +103,27 @@ function boundary(s: number, side: number) {
 function contact(car: Car) {
   const road = nearby(car.x, car.z)
   car.s = wrap(road.s)
+  const sideRoad = sideRoadInfo(car.x, car.z)
+  if (sideRoad.dist < sideRoad.halfWidth + 5.5) {
+    const maxOffset = sideRoad.halfWidth + 3.2
+    if (road.d > 9 && sideRoad.dist > maxOffset) {
+      const push = sideRoad.dist - maxOffset
+      car.x -= push * sideRoad.nx
+      car.z -= push * sideRoad.nz
+      const sin = Math.sin(car.yaw),
+        cos = Math.cos(car.yaw)
+      const along = sideRoad.nx * sin - sideRoad.nz * cos,
+        across = sideRoad.nx * cos + sideRoad.nz * sin
+      const impact = along * car.forward + across * car.sideways
+      if (impact > 0) {
+        car.impact = Math.max(car.impact, impact)
+        car.forward -= 1.05 * impact * along
+        car.sideways -= 1.05 * impact * across
+      }
+      return true
+    }
+    return false
+  }
   if (road.d < 3) return false
   const { p, right } = frame(car.s)
   const side = Math.sign((car.x - p.x) * right.x + (car.z - p.z) * right.z)
@@ -268,12 +289,19 @@ export function drive(car: Car, input: Input) {
     v = car.sideways
   const sin = Math.sin(car.yaw),
     cos = Math.cos(car.yaw)
-  const slope = -gravity * dir.y * (dir.x * sin - dir.z * cos)
+  const distance = Math.abs((car.x - p.x) * right.x + (car.z - p.z) * right.z)
+  const sideRoad = sideRoadInfo(car.x, car.z)
+  const onSideRoad = distance > 9 && sideRoad.dist < sideRoad.halfWidth + 5.5
+  let slope = -gravity * dir.y * (dir.x * sin - dir.z * cos)
+  if (onSideRoad) {
+    const h0 = ground(car.x, car.z)
+    const h1 = ground(car.x + (sin * 0.5) / meters, car.z - (cos * 0.5) / meters)
+    slope = -gravity * clamp((h1 - h0) / 0.5, -0.5, 0.5)
+  }
   // The car's centre stays within 7 map units even against the widest
   // guardrail or wall. Only open runoff reaches the softer outer strip.
-  const distance = Math.abs((car.x - p.x) * right.x + (car.z - p.z) * right.z)
-  const verge = smooth(distance, 7, 8)
-  const material = surface(car.s)
+  const verge = onSideRoad ? smooth(sideRoad.dist, sideRoad.halfWidth, sideRoad.halfWidth + 1.5) : smooth(distance, 7, 8)
+  const material = onSideRoad ? 'Gravel' : surface(car.s)
   const damp = material === 'Gravel' ? smooth(moisture(p.x,p.z),.33,.94) : 0
   // Affect peak tire adhesion most. Once the tires slide through the
   // surface film, shearing loose aggregate accounts for most resistance.
@@ -304,7 +332,7 @@ export function drive(car: Car, input: Input) {
   // Count sustained travel against the route, even in a forward gear.
   // A backwards-facing car can still be sliding down the course.
   const progress = car.direction === 'clockwise' ? alongRoad : -alongRoad
-  car.wrongWayTicks = progress < -0.5 ? car.wrongWayTicks + 1 : 0
+  car.wrongWayTicks = !onSideRoad && progress < -0.5 ? car.wrongWayTicks + 1 : 0
   car.recovered = false
   if (car.wrongWayTicks * step >= 3) {
     const { mudLeft, mudRight } = car
@@ -314,7 +342,7 @@ export function drive(car: Car, input: Input) {
 
   // Drive a damped suspension spring with vertical acceleration over
   // crests and dips. Keep the wheels on the deck and move the sprung mass.
-  const bump = clamp(((dir.y - car.grade) * alongRoad) / step, -12, 12)
+  const bump = onSideRoad ? 0 : clamp(((dir.y - car.grade) * alongRoad) / step, -12, 12)
   car.grade = dir.y
   suspend(car,step,bump,surge*Math.sign(u),lateral)
 

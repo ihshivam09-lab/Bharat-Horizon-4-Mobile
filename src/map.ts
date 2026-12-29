@@ -552,3 +552,48 @@ export function chevronPosts({ start, run, side }: (typeof rails)[number], bays:
   }
   return signs
 }
+
+const sideRoadSegments = [
+  { points: [[130, 614], [86, 596], [32, 582], [-100, 570]] as Point[], halfWidth: 3.5 },
+  { points: [[969, 231], [948, 306], [998, 411], [942, 505], [992, 648], [990, 723]] as Point[], halfWidth: 1.75 },
+  { points: [[989, 412], [884, 437], [831, 515], [906, 654], [876, 761]] as Point[], halfWidth: 1.5 }
+].flatMap(({ points, halfWidth }) => {
+  const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)))
+  const count = 48
+  const segs: { ax: number; az: number; dx: number; dz: number; lenSq: number; halfWidth: number }[] = []
+  let prev = curve.getPointAt(0)
+  for (let i = 1; i <= count; i++) {
+    const curr = curve.getPointAt(i / count)
+    const dx = curr.x - prev.x
+    const dz = curr.z - prev.z
+    segs.push({ ax: prev.x, az: prev.z, dx, dz, lenSq: dx * dx + dz * dz || 1, halfWidth })
+    prev = curr
+  }
+  return segs
+})
+
+export function sideRoadInfo(x: number, z: number) {
+  let bestDist = Infinity
+  let bestNx = 0
+  let bestNz = 0
+  let bestHalf = 1.5
+  for (const s of sideRoadSegments) {
+    const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.lenSq, 0, 1)
+    const ox = x - (s.ax + s.dx * t)
+    const oz = z - (s.az + s.dz * t)
+    const d = Math.hypot(ox, oz)
+    if (d < bestDist) {
+      bestDist = d
+      bestHalf = s.halfWidth
+      if (d > 1e-6) {
+        bestNx = ox / d
+        bestNz = oz / d
+      } else {
+        bestNx = 0
+        bestNz = 0
+      }
+    }
+  }
+  return { dist: bestDist, nx: bestNx, nz: bestNz, halfWidth: bestHalf }
+}
+

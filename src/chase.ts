@@ -1,7 +1,7 @@
 import { finishes, loadAsset, models } from './sceneAssets.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { at, frame, length, lerp, meters, nearby, roadProfile, shop, wrap } from './map.ts'
+import { at, frame, ground, length, lerp, meters, nearby, roadProfile, shop, smooth, wrap } from './map.ts'
 import { carSurfaces, finishCar } from './skyline.ts'
 import { fitAfterfire } from './afterfire.ts'
 import { type Car, wheelbase } from './driving.ts'
@@ -97,14 +97,25 @@ export function drivingPose(car: Car) {
   dir.y += (roadProfile(car.s + run, lateral) - roadProfile(car.s - run, lateral)) / (2 * run)
   right.y = (rightY - leftY) / (2 * halfTrack)
   const normal = new T.Vector3().crossVectors(right, dir).normalize()
+  const terrainBlend = smooth(Math.abs(lateral), 8.5, 13.5)
   const onDeck = (x: number, z: number) => -(normal.x * x + normal.z * z) / normal.y
+  const grade = onDeck(dx - lateral * right.x, dz - lateral * right.z)
+  let centerY = p.y + grade + (leftY + rightY) * 0.5
+  if (terrainBlend > 0) {
+    const ty = ground(car.x, car.z) + 0.13
+    const eps = 0.8
+    const hx = (ground(car.x + eps, car.z) - ground(car.x - eps, car.z)) / (2 * eps * meters)
+    const hz = (ground(car.x, car.z + eps) - ground(car.x, car.z - eps)) / (2 * eps * meters)
+    const terrainNormal = new T.Vector3(-hx, 1, -hz).normalize()
+    normal.lerp(terrainNormal, terrainBlend).normalize()
+    centerY = lerp(centerY, ty, terrainBlend)
+  }
   const heading = (yaw: number) => {
     const x = Math.sin(yaw),
       z = -Math.cos(yaw)
-    return new T.Vector3(x, onDeck(x, z), z).normalize()
+    return new T.Vector3(x, -(normal.x * x + normal.z * z) / normal.y, z).normalize()
   }
-  const grade = onDeck(dx - lateral * right.x, dz - lateral * right.z)
-  const center = new T.Vector3(car.x, p.y + grade + (leftY + rightY) * 0.5, car.z)
+  const center = new T.Vector3(car.x, centerY, car.z)
   const pace = T.MathUtils.smoothstep(car.cameraSpeed, 0, 36)
   const lean = car.cameraLean
   const rig = {
