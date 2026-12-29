@@ -1,0 +1,27 @@
+# Bharat Horizon (Mobile) — Change Log
+
+Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizon4mobile.vercel.app`) without modifying any 3D models, textures, or audio assets.
+
+---
+
+## 1. Unrestricted Reverse & Driving Back (Latest)
+- **Files:** `src/driving.ts`, `test/driving.test.ts`
+- **Changes:**
+  - Removed the 3-second wrong-way auto-reset (`wrongWayTicks`) in `drive()` so players can reverse indefinitely or turn around and drive back the way they came without being teleported forward.
+  - Reduced reverse engagement hold time from `0.32s` to `0.15s` and increased reverse acceleration (`4 -> 7.5` up to `14 m/s`) so reversing works smoothly on steep hills and flat roads.
+  - Updated `test/driving.test.ts` to verify unrestricted reverse and opposite-direction driving.
+
+## 2. Jungle & Gravel Side-Road Access (`8590021`)
+- **Files:** `src/map.ts`, `src/driving.ts`, `src/chase.ts`
+- **Changes:**
+  - Added `sideRoadInfo(x, z)` in `src/map.ts` using `CatmullRomCurve3` segments for the jungle and mill gravel side roads (`places.ts`).
+  - Updated `contact()` and `drive()` in `src/driving.ts` to open side-road entrances through main-circuit boundaries, apply terrain slope + gravel grip, and keep the car bounded within the side-road shoulder corridor.
+  - Updated `drivingPose()` in `src/chase.ts` to smoothly blend vehicle elevation and surface normal to `ground(x, z)` when driving off the main circuit onto jungle roads.
+
+## 3. Fast Streaming Load & WebGL Memory Crash Fix (`3754356`, `f139f5c`)
+- **Files:** `src/world.ts`, `src/materials.ts`, `src/main.ts`
+- **Changes:**
+  - Lowered mobile WebGL context requirements (`powerPreference: 'low-power'`, `antialias: false`, `stencil: false`) and added `webglcontextlost` / `webglcontextrestored` recovery handlers.
+  - Capped mobile `devicePixelRatio` to `0.85`, reduced camera far plane by 40% (`11000 -> 6600`), tightened fog (`0.00115`), and capped mobile render loop to `30 FPS`.
+  - Downgraded standard/physical materials (without custom `onBeforeCompile` hooks) to `MeshLambertMaterial` at runtime on mobile, and disabled shadows, reflections (`reflections`, `reflectMountains`, `reflectBoats`), lightmap baking, and particle effects (`dust`, `motes`, `flutter`).
+  - Staggered `buildWorld()` across `requestAnimationFrame` yields, parallelized asset downloads with world construction, downscaled mobile decoded textures to max `256px` using an 8-worker streaming pool, and ran `renderer.compileAsync(scene, camera)` during loading.

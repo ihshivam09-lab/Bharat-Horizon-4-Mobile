@@ -191,7 +191,7 @@ function integrate(car: Car, input: Input, grip: number, slope: number, drag: nu
   const pressure = clamp(Number(input.brake), 0, 1)
   const reverse = pressure > 0 && !pedal && !lock
   car.brakeTime = reverse && u <= 0.1 ? car.brakeTime + step : 0
-  const backing = car.brakeTime > 0.32 || (reverse && u < -0.1)
+  const backing = car.brakeTime > 0.15 || (reverse && u < -0.1)
   const stopping = u < -0.1 && pedal > 0
   const footBrake = backing || lock ? 0 : stopping ? pedal : pressure
   car.braking = lock || footBrake > 0
@@ -253,7 +253,7 @@ function integrate(car: Car, input: Input, grip: number, slope: number, drag: nu
   const frontSide = front * cos + frontX * sin
   const lateral = frontSide + rear
   // Limit powered reversing without clipping momentum during a spin.
-  const reverseDrive = backing ? 4 * pressure * smooth(u, -8, -7.5) : 0
+  const reverseDrive = backing ? 7.5 * pressure * smooth(u, -14, -13) : 0
   const engine = rearDrive + frontDrive * cos - reverseDrive
   // Push along the nose even when the tires are sliding at full load.
   let forward = u + (engine + slope - fast * front * sin + nitro(car, input)) * step
@@ -329,16 +329,8 @@ export function drive(car: Car, input: Input) {
   const surge = (velocity - Math.hypot(u, v)) / step
 
   const alongRoad = (dir.x * sin - dir.z * cos) * u + (dir.x * cos + dir.z * sin) * v
-  // Count sustained travel against the route, even in a forward gear.
-  // A backwards-facing car can still be sliding down the course.
-  const progress = car.direction === 'clockwise' ? alongRoad : -alongRoad
-  car.wrongWayTicks = !onSideRoad && progress < -0.5 ? car.wrongWayTicks + 1 : 0
+  car.wrongWayTicks = 0
   car.recovered = false
-  if (car.wrongWayTicks * step >= 3) {
-    const { mudLeft, mudRight } = car
-    Object.assign(car, spawn(car.s, car.direction, car), { mudLeft, mudRight, recovered: true })
-    return hit
-  }
 
   // Drive a damped suspension spring with vertical acceleration over
   // crests and dips. Keep the wheels on the deck and move the sprung mass.
