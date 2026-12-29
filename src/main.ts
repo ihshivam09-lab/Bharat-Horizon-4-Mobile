@@ -45,7 +45,14 @@ const setProgress = (fraction: number) => {
   if (loadingPct) loadingPct.textContent = `${Math.round(clamped * 100)}%`
 }
 setProgress(0.02)
-const renderer = worldRenderer(canvas)
+const renderer = worldRenderer(canvas, false, isMobile)
+canvas.addEventListener('webglcontextlost', e => {
+  e.preventDefault()
+  renderer.setAnimationLoop(null)
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  restartFrames()
+})
 const { scene, sun, skyLight, sky, probe, props, time, roadMesh, flutter, showMeadow,
   vehicle, floatBoats, reflectMountains } = await buildWorld(renderer, fraction => {
   setProgress(0.05 + 0.85 * fraction)
@@ -62,11 +69,11 @@ let audio: ReturnType<typeof sound>
 const drawShadow = carShadow(vehicle.car, sunDirection)
 const motes = forestDust(scene, sun.shadow)
 
-const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6500 : 11000)
+const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6600 : 11000)
 roadStones(scene, roadMesh.geometry, camera)
 const dust = gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
 installTerrainOcclusion(scene, camera, props.cover.terrain)
-const fog = new T.FogExp2(0xbde2fa, 0.00091)
+const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.00115 : 0.00091)
 const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!
 const north = document.querySelector('#north svg') as SVGElement
@@ -106,7 +113,7 @@ let scale = 1
 function pixelRatio() {
   const pixels = innerWidth * innerHeight
   if (isMobile) {
-    return Math.min(devicePixelRatio || 1, 1.25)
+    return Math.min(devicePixelRatio || 1, 0.85)
   }
   const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels))
   const floor = scale < 0.7 ? 640000 : 900000
@@ -477,10 +484,11 @@ function selectScenery() {
 async function prepareDrive() {
   positionCamera()
   selectScenery()
+  sky.position.copy(camera.position)
+  if (isMobile) return
   drawShadow(renderer)
   reflectMountains(renderer,camera.position)
-  probe.update(vehicle.car.visible ? vehicle.car : camera)
-  sky.position.copy(camera.position)
+  probe?.update(vehicle.car.visible ? vehicle.car : camera)
   // Metal also specializes pipelines by sample count on first draw.
   // Exercise the single-sample path before switching quality in motion.
   const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))
@@ -503,6 +511,7 @@ export async function startGame(soundEngine: ReturnType<typeof sound>, first?: M
 }
 
 function renderFrame(now: number) {
+  if (isMobile && last > 0 && now - last < 32.5) return
   // The first animation timestamp can predate restartFrames by the time
   // spent loading shaders. Don't count that time as motion on frame two.
   now = Math.max(last, now)
@@ -523,18 +532,20 @@ function renderFrame(now: number) {
     if (pixelRatio() !== renderer.getPixelRatio()) renderer.setPixelRatio(pixelRatio())
   }
   if (!isMobile) drawShadow(renderer)
-  if (replay) dust.update(playing ? dt : 0, vehicle.car, car)
-  else if (mode === 'drive') dust.update(dt, vehicle.car, car)
-  else if (mode === 'route') dust.update(playing ? dt : 0, vehicle.car)
+  if (!isMobile) {
+    if (replay) dust.update(playing ? dt : 0, vehicle.car, car)
+    else if (mode === 'drive') dust.update(dt, vehicle.car, car)
+    else if (mode === 'route') dust.update(playing ? dt : 0, vehicle.car)
+  }
   audio.update(active ? car : undefined, forest, 1, dust.patches)
   windTime.value = time.value = now / 1000
   if (!isMobile) motes(time.value, forest, canvas.height)
   floatBoats(time.value,camera.position)
-  flutter(time.value,camera.position,mode==='drive'||replay ? car.forward : mode==='route'&&playing?22:0)
+  if (!isMobile) flutter(time.value,camera.position,mode==='drive'||replay ? car.forward : mode==='route'&&playing?22:0)
   selectScenery()
   if (!isMobile) {
     reflectMountains(renderer,camera.position)
-    probe.update(vehicle.car.visible ? vehicle.car : camera)
+    probe?.update(vehicle.car.visible ? vehicle.car : camera)
   }
   sky.position.copy(camera.position)
   if (!isMobile) reflectBoats(camera)

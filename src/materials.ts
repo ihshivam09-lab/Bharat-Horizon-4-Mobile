@@ -895,16 +895,24 @@ async function decodeTile(blob: Blob) {
   }
 }
 
-export async function uploadArtwork(renderer:T.WebGLRenderer, progress:(fraction:number)=>void){
+export async function uploadArtwork(renderer:T.WebGLRenderer, progress:(fraction:number)=>void, mobile=false){
   let uploaded=0
   const sources = new Set([...arrays.values()].flat())
-  await Promise.all(Array.from(artwork, async ([map, url]) => {
-    map.image = await decodeTile(await assetBlob(url))
-    map.flipY = map.image instanceof HTMLImageElement
-    map.needsUpdate = true
-    if(!sources.has(map))renderer.initTexture(map)
-    progress(++uploaded/artwork.size)
-  }))
+  const entries = Array.from(artwork)
+  const batchSize = mobile ? 6 : entries.length
+  for(let i=0;i<entries.length;i+=batchSize){
+    const batch = entries.slice(i, i+batchSize)
+    await Promise.all(batch.map(async ([map, url]) => {
+      map.image = await decodeTile(await assetBlob(url))
+      map.flipY = map.image instanceof HTMLImageElement
+      map.needsUpdate = true
+      if(!sources.has(map))renderer.initTexture(map)
+      progress(++uploaded/artwork.size)
+    }))
+    if(mobile && i+batchSize < entries.length){
+      await new Promise<void>(r => requestAnimationFrame(() => r()))
+    }
+  }
   const fillArrays=()=>{
     for (const [pair,layers] of arrays) {
       // Size the immutable storage from the decoded artwork. A partial

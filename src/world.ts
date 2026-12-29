@@ -14,8 +14,66 @@ import { moorings } from './boats.ts'
 import { reflectionLayer } from './jetty.ts'
 import { bakeSunlight } from './landscapeShadow.ts'
 
-export function worldRenderer(canvas: HTMLCanvasElement, antialias = false) {
-  return new T.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance' })
+export function worldRenderer(canvas: HTMLCanvasElement, antialias = false, mobile = false) {
+  return new T.WebGLRenderer({
+    canvas,
+    antialias: mobile ? false : antialias,
+    powerPreference: mobile ? 'low-power' : 'high-performance',
+    stencil: !mobile
+  })
+}
+
+const nextFrame = (mobile: boolean) =>
+  mobile ? new Promise<void>(resolve => requestAnimationFrame(() => resolve())) : Promise.resolve()
+
+function toLambertMaterial(mat: T.Material, cache: Map<T.Material, T.Material>): T.Material {
+  const cached = cache.get(mat)
+  if (cached) return cached
+  if (
+    (mat instanceof T.MeshStandardMaterial || mat instanceof T.MeshPhysicalMaterial) &&
+    mat.onBeforeCompile === T.Material.prototype.onBeforeCompile
+  ) {
+    const lambert = new T.MeshLambertMaterial({
+      color: mat.color,
+      map: mat.map,
+      transparent: mat.transparent,
+      opacity: mat.opacity,
+      side: mat.side,
+      alphaTest: mat.alphaTest,
+      vertexColors: mat.vertexColors,
+      emissive: mat.emissive,
+      emissiveIntensity: mat.emissiveIntensity,
+      emissiveMap: mat.emissiveMap,
+      depthWrite: mat.depthWrite,
+      depthTest: mat.depthTest,
+      fog: mat.fog
+    })
+    cache.set(mat, lambert)
+    return lambert
+  }
+  if ('envMap' in mat) {
+    (mat as T.MeshStandardMaterial).envMap = null
+  }
+  if ('envMapIntensity' in mat) {
+    (mat as T.MeshStandardMaterial).envMapIntensity = 0
+  }
+  cache.set(mat, mat)
+  return mat
+}
+
+function downgradeMobileMaterials(scene: T.Scene) {
+  const cache = new Map<T.Material, T.Material>()
+  scene.traverse(node => {
+    node.castShadow = false
+    node.receiveShadow = false
+    if (node instanceof T.Mesh && node.material) {
+      if (Array.isArray(node.material)) {
+        node.material = node.material.map(m => toLambertMaterial(m, cache))
+      } else {
+        node.material = toLambertMaterial(node.material, cache)
+      }
+    }
+  })
 }
 
 // The game and the offline aerial photograph share placement, materials and lighting.
@@ -39,31 +97,43 @@ export async function buildWorld(
   for (const light of [sun, skyLight]) light.layers.enable(reflectionLayer)
   const sky = horizon(scene)
   for (const object of [sky, sun, skyLight]) object.layers.enable(1)
-  const probe = reflections(renderer, scene, sky)
-  roadReflection.value = probe.texture
+  const probe = mobile ? null : reflections(renderer, scene, sky)
+  if (probe) roadReflection.value = probe.texture
   T.MathUtils.seededRandom(34)
   const props = new Props()
   const time = landscape(scene, props)
+  await nextFrame(mobile)
   const roadMesh = roads(scene, props)
+  await nextFrame(mobile)
   places(scene, props)
+  await nextFrame(mobile)
   plant(props)
-  const flutter = petals(scene, roadMesh.geometry)
+  await nextFrame(mobile)
+  const flutter = mobile ? (() => {}) : petals(scene, roadMesh.geometry)
   const finishCrowns = props.flush(scene, aerial)
+  await nextFrame(mobile)
   const showMeadow = props.cover.build(scene, windTime)
+  await nextFrame(mobile)
   // Bake the roadside transforms once. Wind, grass and falling petals are
   // animated in shaders or instance buffers, independent of world matrices.
   scene.updateMatrixWorld()
   scene.traverse(node => {
     if (node !== sun && node !== sun.target && node !== sky) node.matrixAutoUpdate = false
   })
+  const envTex = probe ? probe.texture : (null as unknown as T.Texture)
   const [vehicle, floatBoats, reflectMountains] = await Promise.all([
-    loadCar(probe.texture), moorings(scene, probe.texture), mountains(scene),
-    uploadArtwork(renderer, progress)
+    loadCar(envTex), moorings(scene, envTex), mountains(scene),
+    uploadArtwork(renderer, progress, mobile)
   ])
   scene.add(vehicle.car)
   floatBoats(0, new V())
-  bakeSunlight(renderer, scene, sun, roadMesh.geometry)
-  bakeAmbient(renderer, scene, roadMesh)
+  if (!mobile) {
+    bakeSunlight(renderer, scene, sun, roadMesh.geometry)
+    bakeAmbient(renderer, scene, roadMesh)
+  } else {
+    scene.environment = null
+    downgradeMobileMaterials(scene)
+  }
   finishCrowns?.()
   return { scene, sun, skyLight, sky, probe, props, time, roadMesh, flutter, showMeadow,
     vehicle, floatBoats, reflectMountains }
