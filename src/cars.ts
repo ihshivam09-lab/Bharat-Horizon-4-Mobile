@@ -58,9 +58,9 @@ export const CAR_LIST: CarSpec[] = [
 
 export const ALL_MENU_CARS: MenuCarSpec[] = [
   ...CAR_LIST.map(c => ({ id: c.id as MenuCarId, map: 'sundarbans' as MapId, name: c.name, tag: c.tag, topSpeedKmh: c.topSpeedKmh, preview: c.preview })),
-  { id: 'corsa', map: 'gir', girIndex: 0, name: 'Corsa 6S', tag: 'Gir Forest · Flat-6', topSpeedKmh: 305 },
-  { id: 'falco', map: 'gir', girIndex: 1, name: 'Falco R', tag: 'Gir Forest · V10', topSpeedKmh: 335 },
-  { id: 'strale', map: 'gir', girIndex: 2, name: 'Strale 82', tag: 'Gir Forest · Turbo V6', topSpeedKmh: 278 }
+  { id: 'corsa', map: 'gir', girIndex: 0, name: 'Corsa 6S', tag: 'Gir Forest · Flat-6', topSpeedKmh: 305, preview: '/plates/5.webp' },
+  { id: 'falco', map: 'gir', girIndex: 1, name: 'Falco R', tag: 'Gir Forest · V10', topSpeedKmh: 335, preview: '/plates/8.webp' },
+  { id: 'strale', map: 'gir', girIndex: 2, name: 'Strale 82', tag: 'Gir Forest · Turbo V6', topSpeedKmh: 278, preview: '/plates/6.webp' }
 ]
 
 export const CARS: Record<CarId, CarSpec> = {

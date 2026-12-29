@@ -38,6 +38,63 @@ const MAPS = [
   { id: 'gir' as const, name: '2. Gir Forest', sub: '24 km · Crash, Tyre Burst & Traffic' }
 ]
 
+const sundarbansPhoto = new URL('../assets/north-shore.webp', import.meta.url).href
+const girPhoto = '/plates/2.webp'
+
+const previewModal = document.querySelector<HTMLElement>('#car-preview-modal')
+const previewImg = document.querySelector<HTMLImageElement>('#car-preview-img')
+const previewName = document.querySelector<HTMLElement>('#car-preview-name')
+const previewMeta = document.querySelector<HTMLElement>('#car-preview-meta')
+const previewSelect = document.querySelector<HTMLButtonElement>('#car-preview-select')
+const previewClose = document.querySelector<HTMLButtonElement>('#car-preview-close')
+let previewTarget: (typeof ALL_MENU_CARS)[number] | null = null
+
+function openCarPreview(car: (typeof ALL_MENU_CARS)[number]) {
+  if (!previewModal || !previewImg || !previewName || !previewMeta) return
+  previewTarget = car
+  previewImg.src = car.preview ?? '/preview.png'
+  previewImg.alt = car.name
+  previewName.textContent = car.name
+  previewMeta.textContent = `${car.tag} · ${car.topSpeedKmh} KM/H`
+  previewModal.hidden = false
+}
+
+function closeCarPreview() {
+  if (previewModal) previewModal.hidden = true
+  previewTarget = null
+}
+
+previewClose?.addEventListener('click', closeCarPreview)
+previewModal?.addEventListener('click', e => {
+  if (e.target === previewModal) closeCarPreview()
+})
+previewSelect?.addEventListener('click', () => {
+  if (previewTarget) {
+    setSelectedMapId(previewTarget.map)
+    if (previewTarget.map === 'gir' && previewTarget.girIndex !== undefined) {
+      setSelectedGirCarIndex(previewTarget.girIndex)
+    } else if (previewTarget.map === 'sundarbans') {
+      setSelectedCarId(previewTarget.id as CarId)
+    }
+    renderPickers()
+  }
+  closeCarPreview()
+})
+
+function syncMapPreview() {
+  const activeMap = getSelectedMapId()
+  const isGir = activeMap === 'gir'
+  photo.src = isGir ? girPhoto : sundarbansPhoto
+  trace.style.display = isGir ? 'none' : ''
+  marker.style.display = isGir ? 'none' : ''
+  const sub = document.querySelector('#subtitle')
+  if (sub) {
+    sub.textContent = isGir
+      ? 'Gir Forest  ·  24.00 km · Crash, Tyre Burst & Traffic'
+      : 'Sundarbans  ·  ' + ((length * meters) / 1000).toFixed(2) + ' km loop'
+  }
+}
+
 function renderPickers() {
   const activeMap = getSelectedMapId()
   const activeSundarbansCar = getSelectedCarId()
@@ -67,22 +124,20 @@ function renderPickers() {
         activeMap === 'gir'
           ? car.map === 'gir' && car.girIndex === activeGirCar
           : car.map === 'sundarbans' && car.id === activeSundarbansCar
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'car-card' + (isSelected ? ' selected' : '')
-      btn.setAttribute('role', 'radio')
-      btn.setAttribute('aria-checked', String(isSelected))
-      const thumb = car.preview
-        ? `<img class="car-thumb" src="${car.preview}" alt="${car.name}" draggable="false" />`
-        : `<div class="car-badge">${car.name.slice(0, 2).toUpperCase()}</div>`
-      btn.innerHTML = `
-        ${thumb}
+      const card = document.createElement('div')
+      card.className = 'car-card' + (isSelected ? ' selected' : '')
+      card.setAttribute('role', 'radio')
+      card.setAttribute('tabindex', '0')
+      card.setAttribute('aria-checked', String(isSelected))
+      card.innerHTML = `
+        <img class="car-thumb" src="${car.preview ?? '/preview.png'}" alt="${car.name}" draggable="false" />
         <div class="car-info">
           <div class="car-name">${car.name}</div>
           <div class="car-meta"><span>${car.tag}</span><b>${car.topSpeedKmh} KM/H</b></div>
+          <button type="button" class="car-preview-btn">Preview</button>
         </div>
       `
-      btn.addEventListener('click', () => {
+      const selectThis = () => {
         setSelectedMapId(car.map)
         if (car.map === 'gir' && car.girIndex !== undefined) {
           setSelectedGirCarIndex(car.girIndex)
@@ -90,21 +145,30 @@ function renderPickers() {
           setSelectedCarId(car.id as CarId)
         }
         renderPickers()
+      }
+      card.querySelector('.car-preview-btn')!.addEventListener('click', e => {
+        e.stopPropagation()
+        openCarPreview(car)
       })
-      carPicker.append(btn)
+      card.addEventListener('click', selectThis)
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          selectThis()
+        }
+      })
+      carPicker.append(card)
     }
   }
+  syncMapPreview()
 }
 renderPickers()
 
 export function showMap(station: number, audio: ReturnType<typeof sound>) {
-  if (!photo.src) {
-    photo.src = new URL('../assets/north-shore.webp', import.meta.url).href
-    trace.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`)
-    trace.querySelector('polyline')!.setAttribute('points', course.map(p => p.x + ',' + p.y).join(' '))
-  }
+  trace.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`)
+  trace.querySelector('polyline')!.setAttribute('points', course.map(p => p.x + ',' + p.y).join(' '))
   document.querySelector('h1')!.textContent = 'THE BEAUTY OF BHARAT'
-  document.querySelector('#subtitle')!.textContent = 'Bharat Horizon  ·  ' + ((length * meters) / 1000).toFixed(2) + ' km loop'
+  syncMapPreview()
   document.body.classList.add('mapping')
   map.hidden = false
   const pin = mapPoint(station)
