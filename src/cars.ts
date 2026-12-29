@@ -1,4 +1,6 @@
+export type MapId = 'sundarbans' | 'gir'
 export type CarId = 'r34' | 'mclaren' | 'bugatti'
+export type MenuCarId = CarId | 'corsa' | 'falco' | 'strale'
 
 export type CarSpec = {
   id: CarId
@@ -9,6 +11,16 @@ export type CarSpec = {
   maxSpeedScale: number
   gripScale: number
   preview: string
+}
+
+export type MenuCarSpec = {
+  id: MenuCarId
+  map: MapId
+  girIndex?: number
+  name: string
+  tag: string
+  topSpeedKmh: number
+  preview?: string
 }
 
 export const CAR_LIST: CarSpec[] = [
@@ -44,6 +56,13 @@ export const CAR_LIST: CarSpec[] = [
   }
 ]
 
+export const ALL_MENU_CARS: MenuCarSpec[] = [
+  ...CAR_LIST.map(c => ({ id: c.id as MenuCarId, map: 'sundarbans' as MapId, name: c.name, tag: c.tag, topSpeedKmh: c.topSpeedKmh, preview: c.preview })),
+  { id: 'corsa', map: 'gir', girIndex: 0, name: 'Corsa 6S', tag: 'Gir Forest · Flat-6', topSpeedKmh: 305 },
+  { id: 'falco', map: 'gir', girIndex: 1, name: 'Falco R', tag: 'Gir Forest · V10', topSpeedKmh: 335 },
+  { id: 'strale', map: 'gir', girIndex: 2, name: 'Strale 82', tag: 'Gir Forest · Turbo V6', topSpeedKmh: 278 }
+]
+
 export const CARS: Record<CarId, CarSpec> = {
   r34: CAR_LIST[0],
   mclaren: CAR_LIST[1],
@@ -51,6 +70,8 @@ export const CARS: Record<CarId, CarSpec> = {
 }
 
 const STORAGE_KEY = 'bharat-horizon-car'
+const MAP_KEY = 'bharat-horizon-map'
+const GIR_CAR_KEY = 'bharat-horizon-gir-car'
 
 export function getSelectedCarId(): CarId {
   try {
@@ -63,5 +84,33 @@ export function getSelectedCarId(): CarId {
 export function setSelectedCarId(id: CarId) {
   try {
     localStorage.setItem(STORAGE_KEY, id)
+  } catch { /* Storage unavailable */ }
+}
+
+export function getSelectedMapId(): MapId {
+  try {
+    const saved = localStorage.getItem(MAP_KEY)
+    if (saved === 'sundarbans' || saved === 'gir') return saved
+  } catch { /* Storage unavailable */ }
+  return 'sundarbans'
+}
+
+export function setSelectedMapId(id: MapId) {
+  try {
+    localStorage.setItem(MAP_KEY, id)
+  } catch { /* Storage unavailable */ }
+}
+
+export function getSelectedGirCarIndex(): number {
+  try {
+    const n = Number(localStorage.getItem(GIR_CAR_KEY))
+    if (n === 0 || n === 1 || n === 2) return n
+  } catch { /* Storage unavailable */ }
+  return 0
+}
+
+export function setSelectedGirCarIndex(idx: number) {
+  try {
+    localStorage.setItem(GIR_CAR_KEY, String(idx))
   } catch { /* Storage unavailable */ }
 }

@@ -4,6 +4,13 @@ Changes applied specifically to `Bharat-Horizon-4-Mobile` (`https://bharathorizo
 
 ---
 
+## 0B. 2nd Map (Gir Forest) + Cars, Crash/Tyre Burst, Settings & Menu (Latest)
+- **Files:** `gir-forest.html`, `vite.config.ts`, `src/gir/*`, `public/{models,plates,sound,surface}/*`, `src/cars.ts`, `src/mapMenu.ts`, `src/style.css`, `index.html`
+- **Changes:**
+  - Added **Map 1: Sundarbans** and **Map 2: Gir Forest** (`gir-forest.html`) to the starting menu (`#map-picker`).
+  - Integrated the full Gir Forest map, cars (**Corsa 6S**, **Falco R**, **Strale 82** + traffic), accident/crash scene (`incident.js`, `crash-*.js`, `damage-*.js`), tyre bursting (`torn-tread.js`), and Settings/Menu (`menu.js`, `settings.js`).
+  - Stripped all Strada/Passo Sera branding text and replaced with **Bharat Horizon / Gir Forest / WE LOVE INDIA / Loading Our Bharat…**, plus a **Switch Map: Sundarbans** option in the Gir Forest pause menu.
+
 ## 0A. 3-Car Selector & Custom Vehicle Physics (Latest)
 - **Files:** `src/cars.ts`, `src/chase.ts`, `src/driving.ts`, `src/world.ts`, `src/main.ts`, `src/materials.ts`, `src/sceneAssets.ts`, `src/mapMenu.ts`, `index.html`, `src/style.css`, `assets/cars/mclaren-mp421.glb`, `assets/cars/bugatti-bolide.glb`, `public/cars/*.png`
 - **Changes:**

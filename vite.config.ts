@@ -13,7 +13,15 @@ async function localScores(server) {
 export default defineConfig({
   server: localServer,
   preview: localServer,
-  build: { outDir: 'dist/client' },
+  build: {
+    outDir: 'dist/client',
+    rolldownOptions: {
+      input: {
+        main: 'index.html',
+        gir: 'gir-forest.html'
+      }
+    }
+  },
   plugins: [
     { name: 'local-scores', configureServer: localScores, configurePreviewServer: localScores },
     {

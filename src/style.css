@@ -450,8 +450,8 @@ body:not(.driving) #status,
   }
 }
 
-body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
-.clean :is(#actions, #shortcuts, #car-picker),
+body:not(.mapping) :is(#actions, #shortcuts, #car-picker, #map-picker),
+.clean :is(#actions, #shortcuts, #car-picker, #map-picker),
 .mapping canvas,
 .clean #aerial svg {
   display: none;
@@ -536,6 +536,48 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
   right: calc(var(--rail) + var(--edge));
   top: var(--edge);
 }
+#map-picker {
+  position: absolute;
+  bottom: calc(var(--edge) + 132px);
+  left: var(--edge);
+  right: calc(var(--rail) + var(--edge));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 6;
+}
+.map-pill {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: rgba(11, 24, 29, 0.82);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  color: #f4f7f9;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: 0 4px 14px rgba(4, 20, 24, 0.45);
+}
+.map-pill b {
+  font: 800 13px system-ui;
+  color: #fff;
+}
+.map-pill span {
+  font: 600 11px system-ui;
+  color: #9cb6c0;
+}
+.map-pill.selected {
+  background: rgba(20, 42, 50, 0.94);
+  border-color: #138808;
+  box-shadow: 0 0 0 1px #ffbd38, 0 6px 18px rgba(255, 189, 56, 0.25);
+}
+.map-pill.selected b {
+  color: #ffbd38;
+}
 #car-picker {
   position: absolute;
   bottom: calc(var(--edge) + 68px);
@@ -543,9 +585,21 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
   right: calc(var(--rail) + var(--edge));
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
   z-index: 5;
+}
+.car-badge {
+  width: 72px;
+  height: 40px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #1b3640, #0d1d24);
+  border: 1px solid rgba(255, 189, 56, 0.35);
+  color: #ffbd38;
+  font: 900 15px system-ui;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 .car-card {
   pointer-events: auto;
@@ -601,6 +655,15 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
   font-weight: 800;
 }
 @media (max-width: 900px), (max-height: 580px) {
+  #map-picker {
+    bottom: calc(var(--edge) + 104px);
+    gap: 6px;
+  }
+  .map-pill {
+    padding: 4px 10px;
+  }
+  .map-pill b { font-size: 11px; }
+  .map-pill span { font-size: 9px; }
   #car-picker {
     bottom: calc(var(--edge) + 56px);
     gap: 6px;
@@ -611,10 +674,11 @@ body:not(.mapping) :is(#actions, #shortcuts, #car-picker),
     padding: 4px 9px 4px 6px;
     gap: 7px;
   }
-  .car-thumb {
-    width: 54px;
-    height: 30px;
+  .car-thumb, .car-badge {
+    width: 50px;
+    height: 28px;
   }
+  .car-badge { font-size: 12px; }
   .car-name { font-size: 11px; }
   .car-meta { font-size: 10px; gap: 5px; }
 }

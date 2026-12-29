@@ -13,6 +13,7 @@
     "render-map": "node scripts/render-map.mjs"
   },
   "dependencies": {
+    "qrcode-generator": "^2.0.4",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -1,6 +1,15 @@
 import { Vector2 } from 'three'
 import './leaderboard.ts'
-import { CAR_LIST, getSelectedCarId, setSelectedCarId } from './cars.ts'
+import {
+  ALL_MENU_CARS,
+  getSelectedCarId,
+  getSelectedGirCarIndex,
+  getSelectedMapId,
+  setSelectedCarId,
+  setSelectedGirCarIndex,
+  setSelectedMapId,
+  type CarId
+} from './cars.ts'
 import { length, meters } from './map.ts'
 import { course, mapWidth, mapHeight, mapPoint, pickRoad } from './mapProjection.ts'
 import type { sound } from './sound.ts'
@@ -18,37 +27,75 @@ const marker = document.querySelector<HTMLElement>('#marker')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const shortcuts = document.querySelector<HTMLDetailsElement>('#shortcuts')!
+const mapPicker = document.querySelector<HTMLElement>('#map-picker')
 const carPicker = document.querySelector<HTMLElement>('#car-picker')
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
 shortcuts.open = !compact.matches
 compact.addEventListener('change', () => { shortcuts.open = !compact.matches })
 
-if (carPicker) {
-  const renderCars = () => {
-    const activeId = getSelectedCarId()
-    carPicker.innerHTML = ''
-    for (const car of CAR_LIST) {
+const MAPS = [
+  { id: 'sundarbans' as const, name: '1. Sundarbans', sub: '3.56 km · Forest & Lake' },
+  { id: 'gir' as const, name: '2. Gir Forest', sub: '24 km · Crash, Tyre Burst & Traffic' }
+]
+
+function renderPickers() {
+  const activeMap = getSelectedMapId()
+  const activeSundarbansCar = getSelectedCarId()
+  const activeGirCar = getSelectedGirCarIndex()
+
+  if (mapPicker) {
+    mapPicker.innerHTML = ''
+    for (const m of MAPS) {
       const btn = document.createElement('button')
       btn.type = 'button'
-      btn.className = 'car-card' + (car.id === activeId ? ' selected' : '')
+      btn.className = 'map-pill' + (m.id === activeMap ? ' selected' : '')
       btn.setAttribute('role', 'radio')
-      btn.setAttribute('aria-checked', String(car.id === activeId))
+      btn.setAttribute('aria-checked', String(m.id === activeMap))
+      btn.innerHTML = `<b>${m.name}</b><span>${m.sub}</span>`
+      btn.addEventListener('click', () => {
+        setSelectedMapId(m.id)
+        renderPickers()
+      })
+      mapPicker.append(btn)
+    }
+  }
+
+  if (carPicker) {
+    carPicker.innerHTML = ''
+    for (const car of ALL_MENU_CARS) {
+      const isSelected =
+        activeMap === 'gir'
+          ? car.map === 'gir' && car.girIndex === activeGirCar
+          : car.map === 'sundarbans' && car.id === activeSundarbansCar
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'car-card' + (isSelected ? ' selected' : '')
+      btn.setAttribute('role', 'radio')
+      btn.setAttribute('aria-checked', String(isSelected))
+      const thumb = car.preview
+        ? `<img class="car-thumb" src="${car.preview}" alt="${car.name}" draggable="false" />`
+        : `<div class="car-badge">${car.name.slice(0, 2).toUpperCase()}</div>`
       btn.innerHTML = `
-        <img class="car-thumb" src="${car.preview}" alt="${car.name}" draggable="false" />
+        ${thumb}
         <div class="car-info">
           <div class="car-name">${car.name}</div>
           <div class="car-meta"><span>${car.tag}</span><b>${car.topSpeedKmh} KM/H</b></div>
         </div>
       `
       btn.addEventListener('click', () => {
-        setSelectedCarId(car.id)
-        renderCars()
+        setSelectedMapId(car.map)
+        if (car.map === 'gir' && car.girIndex !== undefined) {
+          setSelectedGirCarIndex(car.girIndex)
+        } else if (car.map === 'sundarbans') {
+          setSelectedCarId(car.id as CarId)
+        }
+        renderPickers()
       })
       carPicker.append(btn)
     }
   }
-  renderCars()
 }
+renderPickers()
 
 export function showMap(station: number, audio: ReturnType<typeof sound>) {
   if (!photo.src) {
@@ -99,6 +146,10 @@ export function showMap(station: number, audio: ReturnType<typeof sound>) {
     }
     play.addEventListener('click', () => {
       audio.unlock()
+      if (getSelectedMapId() === 'gir') {
+        location.href = `/gir-forest.html?car=${getSelectedGirCarIndex()}`
+        return
+      }
       close({ station, action: 'drive' })
     }, options)
     marker.addEventListener('click', e => choose(station, e.pointerType), options)
