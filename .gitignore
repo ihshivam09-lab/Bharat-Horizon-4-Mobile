@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+dist/
+
+# Local offline frames and videos
+/renders/
+.vercel
+.env*
