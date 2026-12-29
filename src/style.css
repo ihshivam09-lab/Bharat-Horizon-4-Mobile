@@ -107,22 +107,70 @@ button:is(:hover, :focus-visible) {
 #sound[aria-pressed='false'] .on,
 body:not(.driving, .replay) #sound { display: none; }
 #loading {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  display: grid;
-  place-items: center;
-  background: #12222a;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: .06em;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 0 20px clamp(20px, 4.5vh, 40px);
+  background:
+    linear-gradient(to top, rgba(6, 14, 20, 0.9) 0%, rgba(6, 14, 20, 0.35) 22%, transparent 45%),
+    #0a151b url('/loading.png') center/cover no-repeat;
 }
-#loading::after {
-  content: '';
-  position: absolute;
-  top: calc(50% + 24px);
-  width: min(230px,65vw);
-  height: 2px;
-  background: linear-gradient(90deg, #ffba37 calc(var(--ready, .05) * 100%), #435057 0);
+.loading-bottom {
+  width: min(460px, 86vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.loading-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+}
+.loading-label {
+  animation: loadingPulse 1.4s ease-in-out infinite;
+}
+#loading-pct {
+  color: #ffbe38;
+  font-variant-numeric: tabular-nums;
+}
+.loading-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.loading-fill {
+  width: calc(var(--ready, 0.02) * 100%);
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 0 12px rgba(255, 190, 56, 0.65);
+  transition: width 120ms ease-out;
+  animation: loadingShimmer 1.6s linear infinite;
+}
+@keyframes loadingShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+@keyframes loadingPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
 }
 body.clean :is(header, #north, #sound) {
   display: none;
