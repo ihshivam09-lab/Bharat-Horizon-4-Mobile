@@ -39,9 +39,8 @@ if (previewPage && previewEnter && (!location.hash || location.hash === '#map'))
   await new Promise<void>(resolve => {
     const dismiss = () => {
       void lockLandscape()
-      previewPage.classList.add('hidden')
-      setTimeout(() => previewPage.remove(), 340)
       window.removeEventListener('keydown', onKey, true)
+      previewPage.remove()
       resolve()
     }
     const onKey = (e: KeyboardEvent) => {

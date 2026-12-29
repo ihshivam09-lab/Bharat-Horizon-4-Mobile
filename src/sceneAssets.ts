@@ -73,7 +73,7 @@ export async function preloadAssets(urls: URL[], signal: AbortSignal) {
       }
     }
   }
-  await Promise.all(Array.from({ length: 4 }, next))
+  await Promise.all(Array.from({ length: 8 }, next))
 }
 
 export async function assetBlob(url: URL) {
