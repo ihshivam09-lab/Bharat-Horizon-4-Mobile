@@ -109,8 +109,8 @@ export function drivingPose(car: Car) {
   } else if (terrainBlend > 0) {
     const ty = ground(car.x, car.z) + 0.13
     const eps = 0.8
-    const hx = (ground(car.x + eps, car.z) - ground(car.x - eps, car.z)) / (2 * eps * meters)
-    const hz = (ground(car.x, car.z + eps) - ground(car.x, car.z - eps)) / (2 * eps * meters)
+    const hx = T.MathUtils.clamp((ground(car.x + eps, car.z) - ground(car.x - eps, car.z)) / (2 * eps * meters), -0.55, 0.55)
+    const hz = T.MathUtils.clamp((ground(car.x, car.z + eps) - ground(car.x, car.z - eps)) / (2 * eps * meters), -0.55, 0.55)
     const terrainNormal = new T.Vector3(-hx, 1, -hz).normalize()
     normal.lerp(terrainNormal, terrainBlend).normalize()
     centerY = lerp(centerY, ty, terrainBlend)
@@ -182,6 +182,13 @@ export function chaseCamera(
   offset.applyAxisAngle(up, -heading)
   offset.applyAxisAngle(new T.Vector3().crossVectors(up, offset).normalize(), -pitch)
   camera.position.copy(focus).addScaledVector(offset, 1 / meters)
+  if (pose.rig) {
+    const minCamY = Math.max(
+      ground(camera.position.x, camera.position.z) + 0.85,
+      ground((focus.x + camera.position.x) * 0.5, (focus.z + camera.position.z) * 0.5) + 0.45
+    )
+    if (camera.position.y < minCamY) camera.position.y = minCamY
+  }
   // Lead the turn in drive mode. The automatic preview favors the rear axle.
   if (pose.rig) focus.addScaledVector(trailing.clone().cross(up), (behind * pose.rig.look) / meters)
   else focus.addScaledVector(trailing.clone().sub(direction), (1.3 * follow) / meters)
