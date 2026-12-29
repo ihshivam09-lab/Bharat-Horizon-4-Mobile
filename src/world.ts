@@ -19,13 +19,18 @@ export function worldRenderer(canvas: HTMLCanvasElement, antialias = false) {
 }
 
 // The game and the offline aerial photograph share placement, materials and lighting.
-export async function buildWorld(renderer: T.WebGLRenderer, progress: (fraction: number) => void, aerial = false) {
-  renderer.shadowMap.enabled = true
+export async function buildWorld(
+  renderer: T.WebGLRenderer,
+  progress: (fraction: number) => void,
+  aerial = false,
+  mobile = false
+) {
+  renderer.shadowMap.enabled = !mobile
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   const scene = new T.Scene()
   const sun = new T.DirectionalLight(0xffdeae, 3.55)
-  sun.castShadow = true
+  sun.castShadow = !mobile
   sun.shadow.radius = .94
   sun.shadow.bias = -0.00015
   sun.shadow.normalBias = 0.065

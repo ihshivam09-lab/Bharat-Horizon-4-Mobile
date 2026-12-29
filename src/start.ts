@@ -1,28 +1,19 @@
 import type { MapChoice } from './mapMenu.ts'
 
-// iPadOS can request desktop sites and identify itself as a Mac.
 const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-if (mobile) {
-  const notice = document.querySelector<HTMLDialogElement>('#mobile-notice')!
-  const copy = document.querySelector<HTMLButtonElement>('#copy-link')!
-  copy.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(location.href)
-      copy.querySelector('span')!.textContent = 'Link copied'
-    } catch {
-      // Clipboard access may be unavailable on a local network or in an embedded browser.
-      const link = document.createElement('input')
-      link.readOnly = true
-      link.setAttribute('aria-label', 'Game link')
-      link.value = location.href
-      copy.replaceWith(link)
-      link.select()
-    }
-  }
-  notice.showModal()
-  await new Promise<void>(resolve => { notice.onclose = () => resolve() })
-  notice.remove()
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+  matchMedia('(any-pointer: coarse)').matches
+
+document.querySelector('#mobile-notice')?.remove()
+
+async function lockLandscape() {
+  if (!mobile) return
+  try {
+    await document.documentElement.requestFullscreen?.()
+  } catch { /* Fullscreen may be blocked outside user gesture. */ }
+  try {
+    await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape')
+  } catch { /* Orientation lock may not be supported on all browsers. */ }
 }
 
 // Give the aerial photograph priority over the much larger driving assets.
@@ -47,6 +38,7 @@ if (previewPage && previewEnter && (!location.hash || location.hash === '#map'))
   void warmScene(preload.signal).catch(() => { /* Play can load on demand. */ })
   await new Promise<void>(resolve => {
     const dismiss = () => {
+      void lockLandscape()
       previewPage.classList.add('hidden')
       setTimeout(() => previewPage.remove(), 340)
       window.removeEventListener('keydown', onKey, true)
@@ -64,6 +56,7 @@ if (previewPage && previewEnter && (!location.hash || location.hash === '#map'))
   })
   const menu = showMap(0, audio)
   first = await menu
+  void lockLandscape()
   preload.abort()
   document.body.append(loading)
 } else {
@@ -75,6 +68,7 @@ if (previewPage && previewEnter && (!location.hash || location.hash === '#map'))
     const preload = new AbortController()
     void warmScene(preload.signal).catch(() => { /* Play can load on demand. */ })
     first = await menu
+    void lockLandscape()
     preload.abort()
     document.body.append(loading)
   }

@@ -227,35 +227,172 @@ body:not(.driving) #status,
 .replay h1 {
   font-size: clamp(24px, 3vw, 38px);
 }
+#mobile-pause,
+#rotate-overlay {
+  display: none;
+}
 @media (any-pointer: coarse) {
+  html, body, canvas {
+    width: 100dvw;
+    height: 100dvh;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
   .driving :is(#speedometer, #lap-hud) {
-    bottom: calc(24px + clamp(48px, 14vh, 75px));
+    bottom: calc(20px + clamp(68px, 16vh, 96px));
+  }
+  .driving:not(.clean) #mobile-pause {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    z-index: 20;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    background: rgba(11, 26, 33, 0.52);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: pointer;
+  }
+  #mobile-pause svg {
+    width: 22px;
+    height: 22px;
+  }
+  #mobile-pause:active {
+    background: #ffbe38;
+    color: #172831;
   }
   .driving:not(.clean) #pedals {
     display: flex;
-    position: absolute;
-    bottom: 14px;
-    left: 3vw;
-    width: 94vw;
-    gap: 1.4vw;
+    align-items: flex-end;
+    justify-content: space-between;
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: calc(18px + env(safe-area-inset-left, 0px));
+    right: calc(18px + env(safe-area-inset-right, 0px));
+    z-index: 20;
+    pointer-events: none;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #pedals .steer-cluster,
+  #pedals .pedal-cluster {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: auto;
     touch-action: none;
   }
   #pedals button {
-    background: #0b1a21ce;
-    border: 1px solid #fff5;
-    width: min(14.5vw, 78px);
-    height: clamp(48px, 14vh, 75px);
-    border-radius: 14px;
-    font-weight: 700;
+    border: 2px solid rgba(255, 255, 255, 0.42);
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #ffffff;
+    font-weight: 800;
     touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     -webkit-touch-callout: none;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    transition: transform 60ms ease, background 60ms ease;
   }
-  #pedals button:nth-child(3) {
-    margin-left: auto;
+  #pedals .touch-circle {
+    width: clamp(64px, 13vw, 82px);
+    height: clamp(64px, 13vw, 82px);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
   }
-  #pedals button:active {
-    background: #ffbe38;
-    color: #172831;
+  #pedals .touch-circle svg {
+    width: 32px;
+    height: 32px;
+  }
+  #pedals .touch-brake {
+    width: clamp(58px, 10vw, 72px);
+    height: clamp(64px, 12vh, 84px);
+    border-radius: 14px;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+  #pedals .touch-gas {
+    width: clamp(66px, 12vw, 84px);
+    height: clamp(106px, 23vh, 138px);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 10px 10px;
+  }
+  #pedals .pedal-dots {
+    display: grid;
+    grid-template-columns: repeat(2, 10px);
+    gap: 8px 14px;
+  }
+  #pedals .pedal-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.48);
+    transform: none;
+  }
+  #pedals .pedal-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    opacity: 0.9;
+  }
+  #pedals button:is(:active, .active) {
+    background: rgba(255, 190, 56, 0.78);
+    border-color: #ffbe38;
+    color: #10232a;
+    transform: scale(0.95);
+  }
+}
+@media (any-pointer: coarse) and (orientation: portrait) {
+  #rotate-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+    background: rgba(7, 19, 24, 0.96);
+    color: #ffffff;
+  }
+  #rotate-overlay .rotate-icon {
+    width: 68px;
+    height: 68px;
+    color: #ffbd38;
+    animation: rotatePhone 1.8s ease-in-out infinite;
+  }
+  #rotate-overlay .rotate-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+  }
+  #rotate-overlay .rotate-sub {
+    font-size: 14px;
+    color: #b7cbd1;
+  }
+  @keyframes rotatePhone {
+    0%, 20% { transform: rotate(0deg); }
+    60%, 80% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
   }
 }
 

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Bharat Horizon · THE BEAUTY OF BHARAT</title>
     <meta name="description" content="Bharat Horizon: Drift through cedar switchbacks and lakeside bends in THE BEAUTY OF BHARAT." />
@@ -213,13 +213,37 @@
         <path class="off" d="m16 10 5 5m0-5-5 5" />
       </svg>
     </button>
+    <button id="mobile-pause" type="button" aria-label="Pause / Menu" title="Pause">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="6" y="5" width="4" height="14" rx="1.2"/>
+        <rect x="14" y="5" width="4" height="14" rx="1.2"/>
+      </svg>
+    </button>
     <div id="pedals">
-      <button data-key="ArrowLeft" aria-label="Steer left">◀</button>
-      <button data-key="ArrowRight" aria-label="Steer right">▶</button>
-      <button data-key="Space">Slide</button>
-      <button data-key="ArrowDown">Brake</button>
-      <button data-key="ShiftLeft">Nitro</button>
-      <button data-key="ArrowUp">Gas</button>
+      <div class="steer-cluster">
+        <button class="touch-circle" data-key="ArrowLeft" aria-label="Steer left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button class="touch-circle" data-key="ArrowRight" aria-label="Steer right">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="pedal-cluster">
+        <button class="touch-brake" data-key="ArrowDown" aria-label="Brake or reverse">BRAKE</button>
+        <button class="touch-gas" data-key="ArrowUp" aria-label="Accelerate">
+          <span class="pedal-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="pedal-label">GAS</span>
+        </button>
+      </div>
+    </div>
+    <div id="rotate-overlay" role="alert" aria-live="polite">
+      <svg class="rotate-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="18" y="10" width="28" height="44" rx="4"/>
+        <circle cx="32" cy="48" r="2" fill="currentColor"/>
+        <path d="M10 34a22 22 0 0 1 22-22l-4-4m4 4-4 4"/>
+      </svg>
+      <div class="rotate-title">Rotate your device to Landscape</div>
+      <div class="rotate-sub">Hold your phone sideways for full-screen driving</div>
     </div>
     <div id="loading">Loading Our Bharat…</div>
     <div id="preview-page" role="dialog" aria-label="Bharat Horizon Preview">

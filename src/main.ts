@@ -31,13 +31,18 @@ import type { sound } from './sound.ts'
 import { harbourMirror } from './lake.ts'
 import { daylight, sunDirection, villageLight } from './daylight.ts'
 
+const isMobile =
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+  matchMedia('(any-pointer: coarse)').matches
+
 const canvas = document.querySelector('canvas')!
 const loading = document.querySelector<HTMLElement>('#loading')!
 const renderer = worldRenderer(canvas)
 const { scene, sun, skyLight, sky, probe, props, time, roadMesh, flutter, showMeadow,
   vehicle, floatBoats, reflectMountains } = await buildWorld(renderer, fraction => {
   loading.style.setProperty('--ready', String(.07 + .77 * fraction))
-}).catch(error => {
+}, false, isMobile).catch(error => {
   loading.textContent = 'Could not load the scene. Reload to try again.'
   throw error
 })
@@ -45,12 +50,12 @@ const warmSun = sun.color.clone()
 const clearSun = new T.Color(1, .801, .568)
 const reflectBoats = harbourMirror(renderer, scene)
 const spray = glassSpray(bed)
-const photograph = lens(renderer, sun, spray)
+const photograph = lens(renderer, sun, spray, isMobile)
 let audio: ReturnType<typeof sound>
 const drawShadow = carShadow(vehicle.car, sunDirection)
 const motes = forestDust(scene, sun.shadow)
 
-const camera = new T.PerspectiveCamera(28, 1, 0.24, 11000)
+const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6500 : 11000)
 roadStones(scene, roadMesh.geometry, camera)
 const dust = gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
 installTerrainOcclusion(scene, camera, props.cover.terrain)
@@ -93,6 +98,9 @@ const quality = renderScale()
 let scale = 1
 function pixelRatio() {
   const pixels = innerWidth * innerHeight
+  if (isMobile) {
+    return Math.min(devicePixelRatio || 1, 1.25)
+  }
   const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels))
   const floor = scale < 0.7 ? 640000 : 900000
   return Math.min(full, Math.max(Math.sqrt(floor / pixels), full * scale))
@@ -292,15 +300,25 @@ function resume(choice: MapChoice) {
 document.querySelector('#north')!.addEventListener('click', () => {
   if (mode !== 'map') overview()
 })
+document.querySelector('#mobile-pause')?.addEventListener('click', () => {
+  if (mode !== 'map') overview()
+})
 for (const button of document.querySelectorAll<HTMLButtonElement>('#pedals button')) {
   const key = button.dataset.key!
   button.onpointerdown = (e) => {
     e.preventDefault()
     button.setPointerCapture(e.pointerId)
+    button.classList.add('active')
     audio.unlock()
     keys.add(key)
   }
-  button.onlostpointercapture = () => keys.delete(key)
+  const release = () => {
+    button.classList.remove('active')
+    keys.delete(key)
+  }
+  button.onpointerup = release
+  button.onpointercancel = release
+  button.onlostpointercapture = release
 }
 window.onblur = () => keys.clear()
 window.onkeyup = (e) => keys.delete(e.code)
@@ -497,20 +515,22 @@ function renderFrame(now: number) {
     scale = next
     if (pixelRatio() !== renderer.getPixelRatio()) renderer.setPixelRatio(pixelRatio())
   }
-  drawShadow(renderer)
+  if (!isMobile) drawShadow(renderer)
   if (replay) dust.update(playing ? dt : 0, vehicle.car, car)
   else if (mode === 'drive') dust.update(dt, vehicle.car, car)
   else if (mode === 'route') dust.update(playing ? dt : 0, vehicle.car)
   audio.update(active ? car : undefined, forest, 1, dust.patches)
   windTime.value = time.value = now / 1000
-  motes(time.value, forest, canvas.height)
+  if (!isMobile) motes(time.value, forest, canvas.height)
   floatBoats(time.value,camera.position)
   flutter(time.value,camera.position,mode==='drive'||replay ? car.forward : mode==='route'&&playing?22:0)
   selectScenery()
-  reflectMountains(renderer,camera.position)
-  probe.update(vehicle.car.visible ? vehicle.car : camera)
+  if (!isMobile) {
+    reflectMountains(renderer,camera.position)
+    probe.update(vehicle.car.visible ? vehicle.car : camera)
+  }
   sky.position.copy(camera.position)
-  reflectBoats(camera)
+  if (!isMobile) reflectBoats(camera)
   photograph(scene, camera, vehicle.car, dt, scale)
   if (loading.isConnected) loading.remove()
 }

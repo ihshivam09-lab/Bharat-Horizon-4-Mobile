@@ -223,7 +223,20 @@ export function filmFormat(renderer: T.WebGLRenderer) {
     : { type: T.UnsignedByteType, colorSpace: T.SRGBColorSpace } as const
 }
 
-export function lens(renderer: T.WebGLRenderer, sun: T.DirectionalLight, spray: ReturnType<typeof glassSpray>) {
+export function lens(
+  renderer: T.WebGLRenderer,
+  sun: T.DirectionalLight,
+  spray: ReturnType<typeof glassSpray>,
+  lightweight = false
+) {
+  if (lightweight) {
+    renderer.toneMapping = T.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.08
+    return (scene: T.Scene, camera: T.PerspectiveCamera, _car: T.Object3D, _dt: number, _scale: number) => {
+      renderer.setRenderTarget(null)
+      renderer.render(scene, camera)
+    }
+  }
   const gl = renderer.getContext() as WebGL2RenderingContext
   const {type,colorSpace} = filmFormat(renderer)
   const formats: number[] = gl.getInternalformatParameter(gl.RENDERBUFFER, type === T.HalfFloatType ? gl.RGBA16F : gl.SRGB8_ALPHA8, gl.SAMPLES)
