@@ -474,6 +474,13 @@ export class Strada {
 }
 
 async function start(){
+  if(matchMedia('(pointer:coarse)').matches||innerWidth<=900){
+    const lock=()=>{
+      document.documentElement.requestFullscreen?.().catch(()=>{})
+      screen.orientation?.lock?.('landscape').catch(()=>{})
+    }
+    addEventListener('pointerdown',lock,{once:true,passive:true})
+  }
   const app=new Strada()
   await app.prepare()
 }

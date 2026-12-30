@@ -41,9 +41,38 @@
     @media (any-pointer: coarse), (max-width: 900px) {
       .boarding { display: none !important; }
     }
+    #rotate-overlay { display: none; }
+    @media ((any-pointer: coarse) or (hover: none)) and (orientation: portrait) {
+      #rotate-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+        background: rgba(7, 19, 24, 0.98);
+        color: #ffffff;
+        font-family: system-ui, sans-serif;
+      }
+      #rotate-overlay svg { width: 64px; height: 64px; color: #ffbd38; }
+      #rotate-overlay b { font-size: 20px; font-weight: 900; }
+      #rotate-overlay span { font-size: 14px; color: #b7cbd1; }
+    }
   </style>
 </head>
 <body>
+  <div id="rotate-overlay" role="alert" aria-live="polite">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="20" y="10" width="24" height="44" rx="4"/>
+      <path d="M10 34a22 22 0 0 1 22-22l-4-4m4 4-4 4"/>
+    </svg>
+    <b>Rotate your device to Landscape</b>
+    <span>Hold your phone sideways for full-screen driving</span>
+  </div>
   <canvas id="world" aria-label="Bharat Horizon Gir Forest driving game"></canvas>
   <main id="hud" hidden></main>
   <div id="overlay" hidden></div>
