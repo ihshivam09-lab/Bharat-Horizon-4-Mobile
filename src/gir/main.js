@@ -19,6 +19,7 @@ import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
+import {addCoins,formatTimeMs,getProgress,recordBestScore,recordBestTime} from '../gameModes.ts'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -93,7 +94,31 @@ export class Strada {
     this.last=0;this.lastDraw=0;this.autoScale=.88;this.cooldown=0
     this.resetStats()
     this.frame=this.frame.bind(this)
-    this.dirty=true
+    this.gameMode=(['freeroam','checkpoint','drift','dodge','timetrial'].includes(params.get('mode'))?params.get('mode'):'freeroam')
+    this.initGameMode()
+    document.getElementById('summary-replay')?.addEventListener('click',()=>this.restart(0,this.state.mode))
+    document.getElementById('summary-menu')?.addEventListener('click',()=>{location.href='/'})
+  }
+  initGameMode(){
+    this.gm={
+      countdown:this.gameMode==='freeroam'?0:3.4,
+      elapsedMs:0,
+      driftLeft:120,
+      cpIdx:0,
+      trapIdx:0,
+      trapBest:0,
+      score:0,
+      liveDrift:0,
+      mult:1,
+      streak:0,
+      nearMiss:0,
+      missedSet:new Set(),
+      flash:'',
+      flashTimer:0,
+      finished:false
+    }
+    const sum=document.getElementById('mode-summary')
+    if(sum)sum.hidden=true
   }
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
@@ -206,6 +231,7 @@ export class Strada {
     this.audio.bird=3
     this.menu.close()
     this.applyPrefs()
+    this.initGameMode()
   }
   async select(id){
     if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
@@ -330,6 +356,7 @@ export class Strada {
       this.hud.nextMap=0
     }
     if(name==='recover')s.recover()
+    if(name==='reset')this.restart(0,s.mode)
     if(name==='upshift'||name==='downshift')s.paddle(name==='upshift'?1:-1)
     if(name==='pilot'){
       if(s.competing)this.hud.toast('Cruise is off during races')
@@ -410,13 +437,123 @@ export class Strada {
     }
     this.resetStats()
   }
+  tickGameMode(dt){
+    const gm=this.gm,s=this.state,mode=this.gameMode
+    const hudEl=document.getElementById('mode-hud')
+    const badgeEl=document.getElementById('mode-hud-badge')
+    const primEl=document.getElementById('mode-hud-primary')
+    const secEl=document.getElementById('mode-hud-secondary')
+    const flashEl=document.getElementById('mode-hud-flash')
+    const cdEl=document.getElementById('mode-countdown')
+    const sumEl=document.getElementById('mode-summary')
+    if(!hudEl)return
+    if(this.menu.page||this.hideHud){hudEl.hidden=true;if(cdEl)cdEl.hidden=true;return}
+    hudEl.hidden=false
+    if(gm.flashTimer>0){gm.flashTimer=Math.max(0,gm.flashTimer-dt);if(gm.flashTimer===0)gm.flash=''}
+    if(gm.countdown>0&&!gm.finished){
+      gm.countdown=Math.max(0,gm.countdown-dt)
+      if(cdEl){
+        cdEl.hidden=false
+        cdEl.textContent=gm.countdown>2.4?'3':gm.countdown>1.4?'2':gm.countdown>0.4?'1':'GO!'
+      }
+    }else if(cdEl)cdEl.hidden=true
+    if(!gm.finished&&gm.countdown<=0&&mode!=='freeroam'){
+      gm.elapsedMs+=dt*1000
+      const kmh=Math.abs(s.vel)*3.6
+      if(mode==='checkpoint'){
+        const target=(gm.cpIdx+1)*350
+        if(s.d>=target){
+          gm.cpIdx++
+          if(gm.cpIdx>=10){
+            gm.finished=true
+            const isBest=recordBestTime('gir-checkpoint',gm.elapsedMs)
+            const coins=Math.max(180,Math.round(700-gm.elapsedMs/400))
+            addCoins(coins)
+            this.showModeSummary('CHECKPOINT SPRINT COMPLETE!','10/10 Gates Cleared in Gir Forest','Completion Time',formatTimeMs(gm.elapsedMs),coins,isBest)
+          }else{gm.flash=`CHECKPOINT ${gm.cpIdx}/10`;gm.flashTimer=1.8}
+        }
+      }else if(mode==='drift'){
+        gm.driftLeft=Math.max(0,gm.driftLeft-dt)
+        const slip=Math.abs(s.lat)
+        if(s.wrecked||s.hitTimer>0){
+          if(gm.liveDrift>0){gm.flash='CRASH! DRIFT LOST';gm.flashTimer=1.8}
+          gm.liveDrift=0;gm.streak=0;gm.mult=1
+        }else if(slip>2.2&&kmh>25){
+          gm.streak+=dt
+          gm.mult=gm.streak>6?5:gm.streak>3.5?3:gm.streak>1.5?2:1
+          gm.liveDrift+=(slip*18+kmh*0.65)*dt
+        }else if(gm.liveDrift>0){
+          const banked=Math.round(gm.liveDrift*gm.mult)
+          gm.score+=banked
+          gm.flash=`+${banked} PTS (${gm.mult}×)`;gm.flashTimer=1.8
+          gm.liveDrift=0;gm.streak=0;gm.mult=1
+        }
+        if(gm.driftLeft<=0){
+          gm.finished=true
+          gm.score+=Math.round(gm.liveDrift*gm.mult)
+          const isBest=recordBestScore('gir-drift',gm.score)
+          const coins=Math.max(100,Math.round(gm.score/30))
+          addCoins(coins)
+          this.showModeSummary(gm.score>=15000?'DRIFT TARGET CLEARED!':'DRIFT CHALLENGE OVER','Target: 15,000 PTS','Final Drift Score',`${gm.score.toLocaleString('en-US')} PTS`,coins,isBest)
+        }
+      }else if(mode==='dodge'){
+        gm.score+=Math.round(kmh*dt*1.5)
+        if(s.wrecked||s.damage>0.28){
+          gm.finished=true
+          const isBest=recordBestScore('gir-dodge',gm.score)
+          const coins=Math.max(60,Math.round(gm.score/25))
+          addCoins(coins)
+          this.showModeSummary('TRAFFIC COLLISION!',`Near Misses: ${gm.nearMiss} · Time: ${formatTimeMs(gm.elapsedMs)}`,'High Score',`${gm.score.toLocaleString('en-US')} PTS`,coins,isBest)
+        }else if(s.nearby){
+          for(const t of s.nearby){
+            if(!gm.missedSet.has(t)&&Math.abs(t.d-s.d)<4.5&&Math.abs(t.l-s.l)<3.4&&kmh>65){
+              gm.missedSet.add(t);gm.nearMiss++;gm.score+=250
+              gm.flash='NEAR MISS! +250';gm.flashTimer=1.6
+            }
+          }
+        }
+      }else if(mode==='timetrial'){
+        const traps=[600,1400,2200,3000]
+        if(gm.trapIdx<traps.length&&s.d>=traps[gm.trapIdx]){
+          const spd=Math.round(kmh)
+          gm.trapBest=Math.max(gm.trapBest,spd)
+          gm.flash=`SPEED TRAP ${gm.trapIdx+1}: ${spd} KM/H`;gm.flashTimer=2.0
+          gm.trapIdx++
+        }
+        if(s.d>=3600){
+          gm.finished=true
+          const won=gm.elapsedMs<=95000
+          const isBest=recordBestTime('gir-timetrial',gm.elapsedMs)
+          const coins=won?600:220
+          addCoins(coins)
+          this.showModeSummary(won?'TIME TRIAL TARGET BEATEN!':'FINISH REACHED!',`Top Speed Trap: ${gm.trapBest} KM/H · Target: 01:35.0`,'Finish Time',formatTimeMs(gm.elapsedMs),coins,isBest)
+        }
+      }
+    }
+    if(badgeEl)badgeEl.textContent=mode==='checkpoint'?'CHECKPOINT SPRINT':mode==='drift'?'DRIFT CHALLENGE':mode==='dodge'?'TRAFFIC DODGE':mode==='timetrial'?'TIME TRIAL':'FREE ROAM'
+    if(primEl)primEl.textContent=mode==='checkpoint'?`Gate ${Math.min(gm.cpIdx+1,10)}/10`:mode==='drift'?`${gm.score.toLocaleString('en-US')} PTS`:mode==='dodge'?`${gm.score.toLocaleString('en-US')} PTS`:mode==='timetrial'?formatTimeMs(gm.elapsedMs):'OPEN EXPLORE'
+    if(secEl)secEl.textContent=mode==='checkpoint'?formatTimeMs(gm.elapsedMs):mode==='drift'?(gm.liveDrift>0?`+${Math.round(gm.liveDrift)} × ${gm.mult} · ${Math.ceil(gm.driftLeft)}s`:`${Math.ceil(gm.driftLeft)}s left`):mode==='dodge'?`Near Miss: ${gm.nearMiss}`:mode==='timetrial'?`Trap ${Math.min(gm.trapIdx+1,4)}/4 · Peak ${gm.trapBest} KM/H`:`Coins: ${getProgress().coins}`
+    if(flashEl){flashEl.hidden=!gm.flash;if(gm.flash)flashEl.textContent=gm.flash}
+    if(sumEl&&!gm.finished)sumEl.hidden=true
+  }
+  showModeSummary(title,sub,label,val,coins,isRecord){
+    const sumEl=document.getElementById('mode-summary')
+    if(!sumEl)return
+    document.getElementById('summary-title').textContent=isRecord?`${title} (NEW RECORD!)`:title
+    document.getElementById('summary-sub').textContent=sub
+    document.getElementById('summary-stat-label').textContent=label
+    document.getElementById('summary-stat-val').textContent=val
+    document.getElementById('summary-coins').textContent=`+${coins} COINS`
+    sumEl.hidden=false
+  }
   frame(now){
     requestAnimationFrame(this.frame)
     if(document.hidden||this.lost||this.saving)return
     const s=this.state,g=this.game
     const seconds=this.last?(now-this.last)*.001:0
     this.last=now
-    const input=this.input.read()
+    this.tickGameMode(seconds)
+    const input=this.gm.countdown>0.4||this.gm.finished?{throttle:0,brake:0,turn:0,hand:0}:this.input.read()
     if(s.pair)this.duo.tickGate()
     if(g.look.update(input,seconds,!!this.menu.page,this.reducedMotion.matches))this.invalidate()
     const parked=!s.pair&&!s.time&&!s.started&&!s.autopilot&&s.rain<.01&&

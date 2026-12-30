@@ -8,12 +8,19 @@ import {
   setSelectedMapId,
   type CarId
 } from './cars.ts'
+import {
+  GAME_MODES,
+  getProgress,
+  getSelectedModeId,
+  setSelectedModeId,
+  type GameModeId
+} from './gameModes.ts'
 import { length, meters } from './map.ts'
 import { course, mapWidth, mapHeight, mapPoint, pickRoad } from './mapProjection.ts'
 import type { sound } from './sound.ts'
 
 export type MapChoice =
-  | { station: number, action: 'preview' | 'drive' }
+  | { station: number, action: 'preview' | 'drive', mode?: GameModeId }
   | { key: KeyboardEvent, held: boolean }
   | HashChangeEvent
 
@@ -26,6 +33,8 @@ const north = document.querySelector<HTMLButtonElement>('#north')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const shortcuts = document.querySelector<HTMLDetailsElement>('#shortcuts')!
 const mapPicker = document.querySelector<HTMLElement>('#map-picker')
+const modePicker = document.querySelector<HTMLElement>('#mode-picker')
+const coinsBadge = document.querySelector<HTMLElement>('#coins-badge')
 const carPicker = document.querySelector<HTMLElement>('#car-picker')
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
 shortcuts.open = !compact.matches
@@ -100,7 +109,12 @@ function syncMapPreview() {
 
 function renderPickers() {
   const activeMap = getSelectedMapId()
+  const activeMode = getSelectedModeId()
   const activeCar = getSelectedCarId()
+
+  if (coinsBadge) {
+    coinsBadge.textContent = `${getProgress().coins.toLocaleString('en-US')} COINS`
+  }
 
   if (mapPicker) {
     mapPicker.innerHTML = ''
@@ -116,6 +130,23 @@ function renderPickers() {
         renderPickers()
       })
       mapPicker.append(btn)
+    }
+  }
+
+  if (modePicker) {
+    modePicker.innerHTML = ''
+    for (const gm of GAME_MODES) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'mode-pill' + (gm.id === activeMode ? ' selected' : '')
+      btn.setAttribute('role', 'radio')
+      btn.setAttribute('aria-checked', String(gm.id === activeMode))
+      btn.innerHTML = `<b>${gm.name}</b><span>${gm.tag}</span>`
+      btn.addEventListener('click', () => {
+        setSelectedModeId(gm.id)
+        renderPickers()
+      })
+      modePicker.append(btn)
     }
   }
 
@@ -162,7 +193,7 @@ export function showMap(station: number, audio: ReturnType<typeof sound>) {
   trace.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`)
   trace.querySelector('polyline')!.setAttribute('points', course.map(p => p.x + ',' + p.y).join(' '))
   document.querySelector('h1')!.textContent = 'THE BEAUTY OF BHARAT'
-  syncMapPreview()
+  renderPickers()
   document.body.classList.add('mapping')
   map.hidden = false
   const pin = mapPoint(station)
@@ -205,11 +236,12 @@ export function showMap(station: number, audio: ReturnType<typeof sound>) {
     }
     play.addEventListener('click', () => {
       audio.unlock()
+      const activeMode = getSelectedModeId()
       if (getSelectedMapId() === 'gir') {
-        location.href = `/gir-forest.html?car=${getSelectedCarId()}`
+        location.href = `/gir-forest.html?car=${getSelectedCarId()}&mode=${activeMode}`
         return
       }
-      close({ station, action: 'drive' })
+      close({ station, action: 'drive', mode: activeMode })
     }, options)
     marker.addEventListener('click', e => choose(station, e.pointerType), options)
     window.addEventListener('hashchange', close, options)

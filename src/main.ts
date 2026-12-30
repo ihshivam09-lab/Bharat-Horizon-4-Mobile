@@ -1,6 +1,7 @@
 import { showMap, type MapChoice } from './mapMenu.ts'
 import { buildWorld, worldRenderer } from './world.ts'
 import { CARS, getSelectedCarId } from './cars.ts'
+import { createSundarbansModes, getSelectedModeId, type GameModeId } from './gameModes.ts'
 import { installTerrainOcclusion } from './visibility.ts'
 import { renderScale } from './resolution.ts'
 import { glassSpray } from './spray.ts'
@@ -9,7 +10,7 @@ import { valley } from './light.ts'
 import * as T from 'three'
 import { bed, carShadow } from './materials.ts'
 import { V, windTime } from './geometry.ts'
-import { ground, length, lookout, lookoutDistance, meters, nearby, surface, views, villagePiers, wrap } from './map.ts'
+import { at, frame, ground, length, lookout, lookoutDistance, meters, nearby, surface, views, villagePiers, wrap } from './map.ts'
 import { roadStones } from './roadStones.ts'
 import {
   chaseCamera,
@@ -75,6 +76,21 @@ roadStones(scene, roadMesh.geometry, camera)
 const dust = gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
 installTerrainOcclusion(scene, camera, props.cover.terrain)
 const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.00115 : 0.00091)
+const gameModes = createSundarbansModes(scene, at, frame, ground, meters, length)
+const modeHudEl = document.querySelector<HTMLElement>('#mode-hud')
+const modeBadgeEl = document.querySelector<HTMLElement>('#mode-hud-badge')
+const modePrimaryEl = document.querySelector<HTMLElement>('#mode-hud-primary')
+const modeSecondaryEl = document.querySelector<HTMLElement>('#mode-hud-secondary')
+const modeFlashEl = document.querySelector<HTMLElement>('#mode-hud-flash')
+const modeCountdownEl = document.querySelector<HTMLElement>('#mode-countdown')
+const modeSummaryEl = document.querySelector<HTMLElement>('#mode-summary')
+const summaryTitleEl = document.querySelector<HTMLElement>('#summary-title')
+const summarySubEl = document.querySelector<HTMLElement>('#summary-sub')
+const summaryStatLabelEl = document.querySelector<HTMLElement>('#summary-stat-label')
+const summaryStatValEl = document.querySelector<HTMLElement>('#summary-stat-val')
+const summaryCoinsEl = document.querySelector<HTMLElement>('#summary-coins')
+let activeMode: GameModeId = getSelectedModeId()
+let camPreset = 0
 const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!
 const north = document.querySelector('#north svg') as SVGElement
@@ -220,6 +236,10 @@ function startDriving(recover = false) {
   if (recover) {
     fresh.mudLeft = car.mudLeft
     fresh.mudRight = car.mudRight
+  } else {
+    activeMode = getSelectedModeId()
+    gameModes.start(activeMode, s)
+    if (modeSummaryEl) modeSummaryEl.hidden = true
   }
   car = fresh
   lap = new Lap(car.s)
@@ -243,9 +263,12 @@ function simulate(dt: number) {
       ? (navigator.getGamepads()[padIndex] ?? undefined)
       : undefined
   input = drivingInput(keys, pad)
+  gameModes.update(dt, car)
+  const mHud = gameModes.getHudState()
   elapsed += dt
   while (elapsed >= step) {
     elapsed -= step
+    if (mHud.lockedControls || mHud.summary) continue
     if (round === 1 && !lap.ticks && !input.throttle && !input.brake && !input.nitro) continue
     Object.assign(previous, car)
     const hit = drive(car, input, CARS[getSelectedCarId()])
@@ -263,6 +286,32 @@ function simulate(dt: number) {
     }
   }
   s = car.s
+  if (modeHudEl && !document.body.classList.contains('clean')) {
+    modeHudEl.hidden = mode !== 'drive'
+    if (modeBadgeEl) modeBadgeEl.textContent = mHud.badge
+    if (modePrimaryEl) modePrimaryEl.textContent = mHud.primary
+    if (modeSecondaryEl) modeSecondaryEl.textContent = mHud.secondary
+    if (modeFlashEl) {
+      modeFlashEl.hidden = !mHud.flashText
+      if (mHud.flashText) modeFlashEl.textContent = mHud.flashText
+    }
+  }
+  if (modeCountdownEl) {
+    modeCountdownEl.hidden = !mHud.countdownText || mode !== 'drive'
+    if (mHud.countdownText) modeCountdownEl.textContent = mHud.countdownText
+  }
+  if (modeSummaryEl) {
+    if (mHud.summary && mode === 'drive') {
+      if (summaryTitleEl) summaryTitleEl.textContent = mHud.summary.title
+      if (summarySubEl) summarySubEl.textContent = mHud.summary.subtitle
+      if (summaryStatLabelEl) summaryStatLabelEl.textContent = mHud.summary.statLabel
+      if (summaryStatValEl) summaryStatValEl.textContent = mHud.summary.statValue
+      if (summaryCoinsEl) summaryCoinsEl.textContent = `+${mHud.summary.coinsEarned} COINS`
+      modeSummaryEl.hidden = false
+    } else {
+      modeSummaryEl.hidden = true
+    }
+  }
   if (document.body.classList.contains('clean')) return
   const result = lap.result
   readout(lapNumber, String(round))
@@ -309,6 +358,7 @@ function resume(choice: MapChoice) {
   } else if (choice.action === 'preview') preview(choice.station)
   else {
     s = choice.station
+    if (choice.mode) activeMode = choice.mode
     startDriving()
   }
 }
@@ -317,6 +367,26 @@ document.querySelector('#north')!.addEventListener('click', () => {
 })
 document.querySelector('#mobile-pause')?.addEventListener('click', () => {
   if (mode !== 'map') overview()
+})
+document.querySelector('#mobile-cam')?.addEventListener('click', () => {
+  if (mode !== 'drive') return
+  camPreset = (camPreset + 1) % 3
+  baseFov = camPreset === 0 ? 28 : camPreset === 1 ? 24 : 36
+  pitch = camPreset === 1 ? -0.04 : camPreset === 2 ? 0.06 : 0
+})
+document.querySelector('#mobile-reset')?.addEventListener('click', () => {
+  if (mode === 'drive') {
+    s = startStation
+    startDriving()
+  }
+})
+document.querySelector('#summary-replay')?.addEventListener('click', () => {
+  s = startStation
+  startDriving()
+})
+document.querySelector('#summary-menu')?.addEventListener('click', () => {
+  if (modeSummaryEl) modeSummaryEl.hidden = true
+  overview()
 })
 for (const button of document.querySelectorAll<HTMLButtonElement>('#pedals button')) {
   const key = button.dataset.key!

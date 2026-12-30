@@ -77,7 +77,11 @@
       <text id="rpm" y="94">RPM × 1000</text>
     </svg>
     <div id="menu-dock">
-      <div id="map-picker" role="radiogroup" aria-label="Select Map"></div>
+      <div class="menu-top-row">
+        <div id="map-picker" role="radiogroup" aria-label="Select Map"></div>
+        <div id="coins-badge" class="coins-pill" aria-label="Earned Coins">0 COINS</div>
+      </div>
+      <div id="mode-picker" role="radiogroup" aria-label="Select Game Mode"></div>
       <div id="car-picker" role="radiogroup" aria-label="Select Car"></div>
       <div id="actions">
       <button id="play" aria-keyshortcuts="Enter">
@@ -234,12 +238,38 @@
         <path class="off" d="m16 10 5 5m0-5-5 5" />
       </svg>
     </button>
-    <button id="mobile-pause" type="button" aria-label="Pause / Menu" title="Pause">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <rect x="6" y="5" width="4" height="14" rx="1.2"/>
-        <rect x="14" y="5" width="4" height="14" rx="1.2"/>
-      </svg>
-    </button>
+    <div id="mode-hud" hidden>
+      <span id="mode-hud-badge">FREE ROAM</span>
+      <strong id="mode-hud-primary">OPEN EXPLORE</strong>
+      <span id="mode-hud-secondary">0 COINS</span>
+      <div id="mode-hud-flash" hidden></div>
+    </div>
+    <div id="mode-countdown" hidden>3</div>
+    <div id="mode-summary" role="dialog" aria-modal="true" aria-label="Mode Summary" hidden>
+      <div class="mode-summary-card">
+        <span class="mode-summary-kicker">BHARAT HORIZON</span>
+        <h2 id="summary-title">COMPLETE</h2>
+        <p id="summary-sub"></p>
+        <div class="summary-stats">
+          <div><span id="summary-stat-label">Score</span><strong id="summary-stat-val">0</strong></div>
+          <div><span>Earned Coins</span><strong id="summary-coins">+0</strong></div>
+        </div>
+        <div class="summary-actions">
+          <button id="summary-replay" type="button">Play Again</button>
+          <button id="summary-menu" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+    <div id="mobile-quick">
+      <button id="mobile-cam" type="button" aria-label="Switch Camera" title="Camera (C)">CAM</button>
+      <button id="mobile-reset" type="button" aria-label="Reset Car" title="Reset (R)">RST</button>
+      <button id="mobile-pause" type="button" aria-label="Pause / Menu" title="Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1.2"/>
+          <rect x="14" y="5" width="4" height="14" rx="1.2"/>
+        </svg>
+      </button>
+    </div>
     <div id="pedals">
       <div class="steer-cluster">
         <button class="touch-circle" data-key="ArrowLeft" aria-label="Steer left">
@@ -250,6 +280,7 @@
         </button>
       </div>
       <div class="pedal-cluster">
+        <button class="touch-drift" data-key="Space" aria-label="Handbrake / Drift">DRIFT</button>
         <button class="touch-brake" data-key="ArrowDown" aria-label="Brake or reverse">BRAKE</button>
         <button class="touch-gas" data-key="ArrowUp" aria-label="Accelerate">
           <span class="pedal-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>

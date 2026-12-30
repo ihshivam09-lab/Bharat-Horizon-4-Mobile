@@ -62,9 +62,108 @@
       #rotate-overlay b { font-size: 20px; font-weight: 900; }
       #rotate-overlay span { font-size: 14px; color: #b7cbd1; }
     }
+    #mode-hud[hidden], #mode-countdown[hidden], #mode-summary[hidden] { display: none !important; }
+    #mode-hud {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(9, 21, 27, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 189, 56, 0.48);
+      color: #fff;
+      font: 700 12px/1.1 system-ui;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #mode-hud-badge { color: #ffbd38; font-weight: 900; letter-spacing: 0.06em; font-size: 10px; }
+    #mode-hud-primary { font-size: 13px; color: #fff; }
+    #mode-hud-secondary { font-size: 11px; color: #9fc2cd; }
+    #mode-hud-flash {
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #ffbd38;
+      color: #0b1c24;
+      font: 900 12px system-ui;
+      letter-spacing: 0.04em;
+    }
+    #mode-countdown {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      font: 900 clamp(56px, 14vw, 110px)/1 system-ui;
+      color: #ffbd38;
+      text-shadow: 0 8px 32px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+    #mode-summary {
+      position: fixed;
+      inset: 0;
+      z-index: 85;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(5, 14, 19, 0.86);
+      backdrop-filter: blur(8px);
+    }
+    .mode-summary-card {
+      width: min(440px, 92vw);
+      padding: 20px 22px;
+      border-radius: 16px;
+      background: #0c1f28;
+      border: 1.5px solid rgba(255, 189, 56, 0.5);
+      color: #fff;
+      text-align: center;
+      font-family: system-ui, sans-serif;
+    }
+    .mode-summary-kicker { font: 800 10px system-ui; letter-spacing: 0.12em; color: #ffbd38; }
+    .mode-summary-card h2 { margin: 6px 0 4px; font: 900 20px/1.15 system-ui; }
+    .mode-summary-card p { margin: 0 0 14px; font: 500 12.5px system-ui; color: #9fc0ca; }
+    .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .summary-stats > div { padding: 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); }
+    .summary-stats span { display: block; font: 700 10px system-ui; color: #8ba8b2; text-transform: uppercase; }
+    .summary-stats strong { display: block; margin-top: 3px; font: 900 16px system-ui; color: #ffbd38; }
+    .summary-actions { display: flex; gap: 10px; }
+    .summary-actions button { flex: 1; padding: 10px 14px; border: 0; border-radius: 9px; font: 800 13px system-ui; cursor: pointer; }
+    #summary-replay { background: #ffbd38; color: #0c1f28; }
+    #summary-menu { background: #1a3540; color: #fff; }
   </style>
 </head>
 <body>
+  <div id="mode-hud" hidden>
+    <span id="mode-hud-badge">FREE ROAM</span>
+    <strong id="mode-hud-primary">OPEN EXPLORE</strong>
+    <span id="mode-hud-secondary">0 COINS</span>
+    <div id="mode-hud-flash" hidden></div>
+  </div>
+  <div id="mode-countdown" hidden>3</div>
+  <div id="mode-summary" role="dialog" aria-modal="true" aria-label="Mode Summary" hidden>
+    <div class="mode-summary-card">
+      <span class="mode-summary-kicker">BHARAT HORIZON · GIR FOREST</span>
+      <h2 id="summary-title">COMPLETE</h2>
+      <p id="summary-sub"></p>
+      <div class="summary-stats">
+        <div><span id="summary-stat-label">Score</span><strong id="summary-stat-val">0</strong></div>
+        <div><span>Earned Coins</span><strong id="summary-coins">+0</strong></div>
+      </div>
+      <div class="summary-actions">
+        <button id="summary-replay" type="button">Play Again</button>
+        <button id="summary-menu" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
   <div id="rotate-overlay" role="alert" aria-live="polite">
     <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <rect x="20" y="10" width="24" height="44" rx="4"/>
