@@ -63,20 +63,18 @@ const { scene, sun, skyLight, sky, probe, props, time, roadMesh, flutter, showMe
 })
 const warmSun = sun.color.clone()
 const clearSun = new T.Color(1, .801, .568)
-const reflectBoats = isMobile ? (() => {}) : harbourMirror(renderer, scene)
+const reflectBoats = harbourMirror(renderer, scene)
 const spray = glassSpray(bed)
 const photograph = lens(renderer, sun, spray, isMobile)
 let audio: ReturnType<typeof sound>
-const drawShadow = isMobile ? (() => {}) : carShadow(vehicle.car, sunDirection)
-const motes = isMobile ? (() => {}) : forestDust(scene, sun.shadow)
+const drawShadow = carShadow(vehicle.car, sunDirection)
+const motes = forestDust(scene, sun.shadow)
 
-const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 1600 : 11000)
-if (!isMobile) roadStones(scene, roadMesh.geometry, camera)
-const dust = isMobile
-  ? { update() {}, clear() {}, patches: [] }
-  : gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
-if (!isMobile) installTerrainOcclusion(scene, camera, props.cover.terrain)
-const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.0028 : 0.00091)
+const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6600 : 11000)
+roadStones(scene, roadMesh.geometry, camera)
+const dust = gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
+installTerrainOcclusion(scene, camera, props.cover.terrain)
+const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.00115 : 0.00091)
 const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!
 const north = document.querySelector('#north svg') as SVGElement
@@ -116,7 +114,7 @@ let scale = 1
 function pixelRatio() {
   const pixels = innerWidth * innerHeight
   if (isMobile) {
-    return Math.min(devicePixelRatio || 1, 0.7)
+    return Math.min(devicePixelRatio || 1, 0.85)
   }
   const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels))
   const floor = scale < 0.7 ? 640000 : 900000
@@ -479,7 +477,7 @@ function selectScenery() {
   lastView.copy(camera.matrixWorld)
   lastProjection.copy(camera.projectionMatrix)
   showMeadow(camera)
-  props.cull(camera, isMobile ? Math.max(density, 0.0085) : density)
+  props.cull(camera, density)
 }
 
 // Warm up the same fog and linear output variants used by the driving
@@ -489,8 +487,11 @@ async function prepareDrive() {
   selectScenery()
   sky.position.copy(camera.position)
   if (isMobile) {
-    setProgress(0.98)
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    setProgress(0.95)
+    await Promise.race([
+      renderer.compileAsync(scene, camera).catch(() => {}),
+      new Promise<void>(resolve => setTimeout(resolve, 900))
+    ])
     return
   }
   drawShadow(renderer)
@@ -545,9 +546,9 @@ function renderFrame(now: number) {
     else if (mode === 'route') dust.update(playing ? dt : 0, vehicle.car)
   }
   audio.update(active ? car : undefined, forest, 1, dust.patches)
-  if (!isMobile) windTime.value = time.value = now / 1000
+  windTime.value = time.value = now / 1000
   if (!isMobile) motes(time.value, forest, canvas.height)
-  if (!isMobile) floatBoats(time.value,camera.position)
+  floatBoats(time.value,camera.position)
   if (!isMobile) flutter(time.value,camera.position,mode==='drive'||replay ? car.forward : mode==='route'&&playing?22:0)
   selectScenery()
   if (!isMobile) {
