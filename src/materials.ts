@@ -885,7 +885,7 @@ async function decodeTile(blob: Blob) {
         imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'
       })
       if (isMobileTex) {
-        const maxDim = 256
+        const maxDim = 128
         const largest = Math.max(bmp.width, bmp.height)
         if (largest > maxDim) {
           const scale = maxDim / largest
@@ -915,7 +915,7 @@ export async function uploadArtwork(renderer:T.WebGLRenderer, progress:(fraction
   let uploaded=0
   const sources = new Set([...arrays.values()].flat())
   const queue = Array.from(artwork).values()
-  const workers = mobile ? 8 : artwork.size
+  const workers = mobile ? 4 : artwork.size
   async function worker(){
     for(const [map, url] of queue){
       map.image = await decodeTile(await assetBlob(url))
