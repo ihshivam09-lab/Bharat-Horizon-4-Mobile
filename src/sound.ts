@@ -2,6 +2,7 @@ import { type Car, slip } from './driving.ts'
 import { afterfire } from './powertrain.ts'
 import type { WetContact } from './ruts.ts'
 import { clamp, moisture, smooth, surface } from './map.ts'
+import { getSettings } from './settings.ts'
 
 // The audio thread interpolates between these small physics snapshots. The
 // visual preview has no engine, and a paused replay should be silent.
@@ -44,12 +45,29 @@ export function voice(car: Car, shade: number, rate = 1, patches?: WetContact[])
 export function sound() {
   const button = document.querySelector<HTMLButtonElement>('#sound')!
   let context: AudioContext | undefined
+  let gainNode: GainNode | undefined
   let voiceState: ReturnType<typeof voice> | undefined
   let node: AudioWorkletNode | undefined
-  let muted = false,
+  let muted = getSettings().volume === 0,
     audible = false
   const supported = typeof AudioContext !== 'undefined' && typeof AudioWorkletNode !== 'undefined'
   button.hidden = !supported
+
+  function applyVolume() {
+    const vol = getSettings().volume
+    if (vol === 0) muted = true
+    if (gainNode && context) {
+      gainNode.gain.setValueAtTime(muted ? 0 : vol / 100, context.currentTime)
+    }
+    label()
+  }
+
+  window.addEventListener('bh-settings-changed', () => {
+    const vol = getSettings().volume
+    muted = vol === 0
+    if (!muted) unlock()
+    applyVolume()
+  })
 
   function label() {
     button.setAttribute('aria-pressed', String(!!context && !muted))
@@ -65,12 +83,16 @@ export function sound() {
     if (!context) {
       try {
         const ctx = (context = new AudioContext({ latencyHint: 'interactive' }))
+        gainNode = ctx.createGain()
+        gainNode.gain.value = getSettings().volume / 100
+        gainNode.connect(ctx.destination)
         label()
         ctx.audioWorklet
           .addModule(new URL('./motor.js', import.meta.url))
           .then(() => {
             node = new AudioWorkletNode(ctx, 'straight-six', { numberOfInputs: 0, outputChannelCount: [2] })
-            node.connect(ctx.destination)
+            if (gainNode) node.connect(gainNode)
+            else node.connect(ctx.destination)
           })
           .catch((error) => {
             button.hidden = true
@@ -88,7 +110,7 @@ export function sound() {
   function toggle() {
     muted = !!context && !muted
     if (!muted) unlock()
-    label()
+    applyVolume()
     button.blur()
   }
   button.addEventListener('click', toggle)

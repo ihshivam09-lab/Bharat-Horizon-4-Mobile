@@ -1,4 +1,3 @@
-import { Vector2 } from 'three'
 import './leaderboard.ts'
 import {
   ALL_MENU_CARS,
@@ -10,121 +9,262 @@ import {
 } from './cars.ts'
 import {
   GAME_MODES,
+  formatTimeMs,
   getProgress,
   getSelectedModeId,
   setSelectedModeId,
   type GameModeId
 } from './gameModes.ts'
+import {
+  getSettings,
+  updateSettings,
+  type AudioVolume,
+  type ControlMode,
+  type GraphicsQuality
+} from './settings.ts'
 import { length, meters } from './map.ts'
-import { course, mapWidth, mapHeight, mapPoint, pickRoad } from './mapProjection.ts'
 import type { sound } from './sound.ts'
 
 export type MapChoice =
-  | { station: number, action: 'preview' | 'drive', mode?: GameModeId }
-  | { key: KeyboardEvent, held: boolean }
+  | { station: number; action: 'preview' | 'drive'; mode?: GameModeId }
+  | { key: KeyboardEvent; held: boolean }
   | HashChangeEvent
 
-const map = document.querySelector<HTMLElement>('#map')!
-const aerial = document.querySelector<HTMLElement>('#aerial')!
-const photo = aerial.querySelector('img')!
-const trace = aerial.querySelector('svg')!
-const marker = document.querySelector<HTMLElement>('#marker')!
+export type MenuStep = 'home' | 'menu'
+type TabId = 'garage' | 'world' | 'events' | 'settings'
+
+const homeScreen = document.querySelector<HTMLElement>('#home-screen')!
+const homeEnter = document.querySelector<HTMLButtonElement>('#home-enter')!
+const forzaMenu = document.querySelector<HTMLElement>('#forza-menu')!
+const backHomeBtn = document.querySelector<HTMLButtonElement>('#menu-back-home')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const shortcuts = document.querySelector<HTMLDetailsElement>('#shortcuts')!
+
 const mapPicker = document.querySelector<HTMLElement>('#map-picker')
 const modePicker = document.querySelector<HTMLElement>('#mode-picker')
 const coinsBadge = document.querySelector<HTMLElement>('#coins-badge')
 const carPicker = document.querySelector<HTMLElement>('#car-picker')
+const settingsPanel = document.querySelector<HTMLElement>('#settings-panel')
+
+const garageClass = document.querySelector<HTMLElement>('#garage-class')
+const garageName = document.querySelector<HTMLElement>('#garage-name')
+const garageDesc = document.querySelector<HTMLElement>('#garage-desc')
+const garageStats = document.querySelector<HTMLElement>('#garage-stats')
+const garagePrev = document.querySelector<HTMLButtonElement>('#garage-prev')
+const garageNext = document.querySelector<HTMLButtonElement>('#garage-next')
+
+const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.forza-tab'))
+const tabPanels: Record<TabId, HTMLElement | null> = {
+  garage: document.querySelector<HTMLElement>('#tab-garage'),
+  world: document.querySelector<HTMLElement>('#tab-world'),
+  events: document.querySelector<HTMLElement>('#tab-events'),
+  settings: document.querySelector<HTMLElement>('#tab-settings')
+}
+
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
 shortcuts.open = !compact.matches
-compact.addEventListener('change', () => { shortcuts.open = !compact.matches })
+compact.addEventListener('change', () => {
+  shortcuts.open = !compact.matches
+})
 
 const MAPS = [
-  { id: 'sundarbans' as const, name: '1. Sundarbans', sub: '3.56 km · Forest & Lake' },
-  { id: 'gir' as const, name: '2. Gir Forest', sub: '24 km · Crash, Tyre Burst & Traffic' }
+  {
+    id: 'sundarbans' as const,
+    name: 'Map 1 · Sundarbans',
+    sub: `${((length * meters) / 1000).toFixed(2)} km · Coastal Forest & Lakeside Bends`,
+    desc: 'Scenic asphalt and gravel loop through cedar switchbacks, wooden bridges, and riverside villages.'
+  },
+  {
+    id: 'gir' as const,
+    name: 'Map 2 · Gir Forest',
+    sub: '24.00 km · Highway Traffic, Crash & Tyre Burst',
+    desc: 'High-speed multi-lane expedition with dynamic traffic, crash physics, and endurance challenges.'
+  }
 ]
+
+const MODE_DESCRIPTIONS: Record<GameModeId, { title: string; desc: string }> = {
+  freeroam: {
+    title: 'FREE ROAM',
+    desc: 'Open world exploration with no timer or restrictions.'
+  },
+  checkpoint: {
+    title: 'CHECKPOINT SPRINT',
+    desc: 'Point-to-point timed race through 10 glowing gates.'
+  },
+  drift: {
+    title: 'DRIFT CHALLENGE',
+    desc: '2-minute slip-angle drift score with 1×–5× multipliers.'
+  },
+  dodge: {
+    title: 'TRAFFIC DODGE',
+    desc: 'Endless highway rush with object-pooled traffic & near-miss combos.'
+  },
+  timetrial: {
+    title: 'SPEED TRAP & TIME TRIAL',
+    desc: 'Hit peak KM/H through speed cameras & beat the target time.'
+  }
+}
 
 const sundarbansPhoto = new URL('../assets/north-shore.webp', import.meta.url).href
 const girPhoto = '/plates/2.webp'
 
-const previewModal = document.querySelector<HTMLElement>('#car-preview-modal')
-const previewImg = document.querySelector<HTMLImageElement>('#car-preview-img')
-const previewTag = document.querySelector<HTMLElement>('#car-preview-tag')
-const previewName = document.querySelector<HTMLElement>('#car-preview-name')
-const previewDesc = document.querySelector<HTMLElement>('#car-preview-desc')
-const previewSpecs = document.querySelector<HTMLElement>('#car-preview-specs')
-const previewSelect = document.querySelector<HTMLButtonElement>('#car-preview-select')
-const previewClose = document.querySelector<HTMLButtonElement>('#car-preview-close')
-let previewTarget: (typeof ALL_MENU_CARS)[number] | null = null
+let activeTab: TabId = 'garage'
 
-function openCarPreview(car: (typeof ALL_MENU_CARS)[number]) {
-  if (!previewModal || !previewImg || !previewName || !previewSpecs) return
-  previewTarget = car
-  previewImg.src = car.preview ?? '/preview.png'
-  previewImg.alt = car.name
-  if (previewTag) previewTag.textContent = car.tag
-  previewName.textContent = car.name
-  if (previewDesc) previewDesc.textContent = car.description
-  previewSpecs.innerHTML = `
-    <div class="car-spec-cell"><span>Top Speed</span><b>${car.topSpeedKmh} KM/H</b></div>
-    <div class="car-spec-cell"><span>Power</span><b>${car.powerHp} HP</b></div>
-    <div class="car-spec-cell"><span>Weight</span><b>${car.weightKg} KG</b></div>
-    <div class="car-spec-cell"><span>Engine</span><b>${car.engine}</b></div>
-    <div class="car-spec-cell car-spec-wide"><span>Maps</span><b>Sundarbans &amp; Gir Forest</b></div>
-  `
-  previewModal.hidden = false
-}
-
-function closeCarPreview() {
-  if (previewModal) previewModal.hidden = true
-  previewTarget = null
-}
-
-previewClose?.addEventListener('click', closeCarPreview)
-previewModal?.addEventListener('click', e => {
-  if (e.target === previewModal) closeCarPreview()
-})
-previewSelect?.addEventListener('click', () => {
-  if (previewTarget) {
-    setSelectedCarId(previewTarget.id as CarId)
-    renderPickers()
+function setTab(next: TabId) {
+  activeTab = next
+  for (const btn of tabButtons) {
+    const isSel = btn.dataset.tab === next
+    btn.classList.toggle('selected', isSel)
+    btn.setAttribute('aria-selected', String(isSel))
   }
-  closeCarPreview()
-})
-
-function syncMapPreview() {
-  const activeMap = getSelectedMapId()
-  const isGir = activeMap === 'gir'
-  photo.src = isGir ? girPhoto : sundarbansPhoto
-  trace.style.display = isGir ? 'none' : ''
-  marker.style.display = isGir ? 'none' : ''
-  const sub = document.querySelector('#subtitle')
-  if (sub) {
-    sub.textContent = isGir
-      ? 'Gir Forest  ·  24.00 km · Crash, Tyre Burst & Traffic'
-      : 'Sundarbans  ·  ' + ((length * meters) / 1000).toFixed(2) + ' km loop'
+  for (const id of Object.keys(tabPanels) as TabId[]) {
+    const panel = tabPanels[id]
+    if (panel) panel.hidden = id !== next
   }
 }
 
-function renderPickers() {
+for (const btn of tabButtons) {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.tab as TabId | undefined
+    if (t) setTab(t)
+  })
+}
+
+function selectCar(carId: CarId) {
+  const prev = getSelectedCarId()
+  setSelectedCarId(carId)
+  renderPickers()
+  if (prev !== carId) {
+    window.dispatchEvent(new CustomEvent('bh-car-changed', { detail: carId }))
+  }
+}
+
+function stepCar(delta: number) {
+  const active = getSelectedCarId()
+  const idx = Math.max(0, ALL_MENU_CARS.findIndex(c => c.id === active))
+  const next = ALL_MENU_CARS[(idx + delta + ALL_MENU_CARS.length) % ALL_MENU_CARS.length]
+  selectCar(next.id as CarId)
+}
+
+garagePrev?.addEventListener('click', () => stepCar(-1))
+garageNext?.addEventListener('click', () => stepCar(1))
+
+function renderGarageHero() {
+  const activeCarId = getSelectedCarId()
+  const car = ALL_MENU_CARS.find(c => c.id === activeCarId) ?? ALL_MENU_CARS[0]
+  const cls = car.topSpeedKmh >= 350 ? 'X' : car.topSpeedKmh >= 320 ? 'S2' : 'S1'
+  if (garageClass) garageClass.textContent = `${cls} · ${car.tag.toUpperCase()}`
+  if (garageName) garageName.textContent = car.name
+  if (garageDesc) garageDesc.textContent = car.description
+  if (garageStats) {
+    const speedPct = Math.min(100, Math.round((car.topSpeedKmh / 420) * 100))
+    const accelPct = Math.min(100, Math.round((car.accelScale / 1.5) * 100))
+    const gripPct = Math.min(100, Math.round((car.gripScale / 1.2) * 100))
+    garageStats.innerHTML = `
+      <div class="stat-row"><span>Speed</span><div class="stat-track"><i style="width:${speedPct}%"></i></div><b>${car.topSpeedKmh}</b></div>
+      <div class="stat-row"><span>Accel</span><div class="stat-track"><i style="width:${accelPct}%"></i></div><b>${(accelPct / 10).toFixed(1)}</b></div>
+      <div class="stat-row"><span>Handling</span><div class="stat-track"><i style="width:${gripPct}%"></i></div><b>${(gripPct / 10).toFixed(1)}</b></div>
+    `
+  }
+}
+
+function renderSettings() {
+  if (!settingsPanel) return
+  const s = getSettings()
+  const makeGroup = <T extends string | number>(
+    title: string,
+    sub: string,
+    options: { value: T; label: string }[],
+    current: T,
+    onPick: (val: T) => void
+  ) => {
+    const card = document.createElement('div')
+    card.className = 'setting-card'
+    card.innerHTML = `<div class="setting-head"><b>${title}</b><span>${sub}</span></div><div class="setting-opts"></div>`
+    const row = card.querySelector('.setting-opts')!
+    for (const opt of options) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'setting-pill' + (opt.value === current ? ' selected' : '')
+      btn.textContent = opt.label
+      btn.addEventListener('click', () => {
+        onPick(opt.value)
+        renderSettings()
+      })
+      row.append(btn)
+    }
+    return card
+  }
+
+  settingsPanel.innerHTML = ''
+  settingsPanel.append(
+    makeGroup<ControlMode>(
+      'Controls',
+      'Steering input on mobile',
+      [
+        { value: 'touch', label: 'Touch Buttons' },
+        { value: 'tilt', label: 'Tilt (Gyro)' }
+      ],
+      s.controls,
+      controls => updateSettings({ controls })
+    ),
+    makeGroup<GraphicsQuality>(
+      'Graphics Quality',
+      'Resolution & draw distance for mobile FPS',
+      [
+        { value: 'low', label: 'Low' },
+        { value: 'medium', label: 'Medium' },
+        { value: 'high', label: 'High' }
+      ],
+      s.graphics,
+      graphics => updateSettings({ graphics })
+    ),
+    makeGroup<AudioVolume>(
+      'Audio Volume',
+      'Engine & ambient sound level',
+      [
+        { value: 0, label: 'Mute' },
+        { value: 50, label: '50%' },
+        { value: 100, label: '100%' }
+      ],
+      s.volume,
+      volume => updateSettings({ volume })
+    )
+  )
+}
+
+export function renderPickers() {
   const activeMap = getSelectedMapId()
   const activeMode = getSelectedModeId()
   const activeCar = getSelectedCarId()
+  const progress = getProgress()
 
   if (coinsBadge) {
-    coinsBadge.textContent = `${getProgress().coins.toLocaleString('en-US')} COINS`
+    coinsBadge.textContent = `${progress.coins.toLocaleString('en-US')} COINS`
   }
+
+  renderGarageHero()
 
   if (mapPicker) {
     mapPicker.innerHTML = ''
     for (const m of MAPS) {
+      const isSelected = m.id === activeMap
       const btn = document.createElement('button')
       btn.type = 'button'
-      btn.className = 'map-pill' + (m.id === activeMap ? ' selected' : '')
+      btn.className = 'world-card' + (isSelected ? ' selected' : '')
       btn.setAttribute('role', 'radio')
-      btn.setAttribute('aria-checked', String(m.id === activeMap))
-      btn.innerHTML = `<b>${m.name}</b><span>${m.sub}</span>`
+      btn.setAttribute('aria-checked', String(isSelected))
+      const imgUrl = m.id === 'gir' ? girPhoto : sundarbansPhoto
+      btn.innerHTML = `
+        <img class="world-thumb" src="${imgUrl}" alt="${m.name}" draggable="false" />
+        <div class="world-overlay">
+          <span class="world-check">${isSelected ? '✓ SELECTED' : 'SELECT MAP'}</span>
+          <h3>${m.name}</h3>
+          <div class="world-sub">${m.sub}</div>
+          <p>${m.desc}</p>
+        </div>
+      `
       btn.addEventListener('click', () => {
         setSelectedMapId(m.id)
         renderPickers()
@@ -136,12 +276,33 @@ function renderPickers() {
   if (modePicker) {
     modePicker.innerHTML = ''
     for (const gm of GAME_MODES) {
+      const isSelected = gm.id === activeMode
+      const info = MODE_DESCRIPTIONS[gm.id]
+      const prefix = activeMap === 'gir' ? 'gir' : 'sundarbans'
+      let bestLabel = gm.tag
+      if (gm.id === 'checkpoint' && progress.bestTimes[`${prefix}-checkpoint`]) {
+        bestLabel = `Best: ${formatTimeMs(progress.bestTimes[`${prefix}-checkpoint`])}`
+      } else if (gm.id === 'timetrial' && progress.bestTimes[`${prefix}-timetrial`]) {
+        bestLabel = `Best: ${formatTimeMs(progress.bestTimes[`${prefix}-timetrial`])}`
+      } else if (gm.id === 'drift' && progress.bestScores[`${prefix}-drift`]) {
+        bestLabel = `Best: ${progress.bestScores[`${prefix}-drift`].toLocaleString('en-US')} PTS`
+      } else if (gm.id === 'dodge' && progress.bestScores[`${prefix}-dodge`]) {
+        bestLabel = `Best: ${progress.bestScores[`${prefix}-dodge`].toLocaleString('en-US')} PTS`
+      }
+
       const btn = document.createElement('button')
       btn.type = 'button'
-      btn.className = 'mode-pill' + (gm.id === activeMode ? ' selected' : '')
+      btn.className = 'event-tile' + (isSelected ? ' selected' : '')
       btn.setAttribute('role', 'radio')
-      btn.setAttribute('aria-checked', String(gm.id === activeMode))
-      btn.innerHTML = `<b>${gm.name}</b><span>${gm.tag}</span>`
+      btn.setAttribute('aria-checked', String(isSelected))
+      btn.innerHTML = `
+        <div class="event-top">
+          <span class="event-tag">${bestLabel}</span>
+          <span class="event-check">${isSelected ? '✓' : ''}</span>
+        </div>
+        <b>${info.title}</b>
+        <p>${info.desc}</p>
+      `
       btn.addEventListener('click', () => {
         setSelectedModeId(gm.id)
         renderPickers()
@@ -154,133 +315,112 @@ function renderPickers() {
     carPicker.innerHTML = ''
     for (const car of ALL_MENU_CARS) {
       const isSelected = car.id === activeCar
-      const card = document.createElement('div')
+      const card = document.createElement('button')
+      card.type = 'button'
       card.className = 'car-card' + (isSelected ? ' selected' : '')
       card.setAttribute('role', 'radio')
-      card.setAttribute('tabindex', '0')
       card.setAttribute('aria-checked', String(isSelected))
       card.innerHTML = `
         <img class="car-thumb" src="${car.preview ?? '/preview.png'}" alt="${car.name}" draggable="false" />
         <div class="car-info">
           <div class="car-name">${car.name}</div>
           <div class="car-meta"><span>${car.tag}</span><b>${car.topSpeedKmh} KM/H</b></div>
-          <button type="button" class="car-preview-btn">Preview</button>
         </div>
       `
-      const selectThis = () => {
-        setSelectedCarId(car.id as CarId)
-        renderPickers()
-      }
-      card.querySelector('.car-preview-btn')!.addEventListener('click', e => {
-        e.stopPropagation()
-        openCarPreview(car)
-      })
-      card.addEventListener('click', selectThis)
-      card.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          selectThis()
-        }
-      })
+      card.addEventListener('click', () => selectCar(car.id as CarId))
       carPicker.append(card)
     }
   }
-  syncMapPreview()
+
+  renderSettings()
 }
 renderPickers()
 
-export function showMap(station: number, audio: ReturnType<typeof sound>) {
-  trace.setAttribute('viewBox', `0 0 ${mapWidth} ${mapHeight}`)
-  trace.querySelector('polyline')!.setAttribute('points', course.map(p => p.x + ',' + p.y).join(' '))
-  document.querySelector('h1')!.textContent = 'THE BEAUTY OF BHARAT'
+export function showMap(station: number, audio: ReturnType<typeof sound>, initialStep: MenuStep = 'home') {
   renderPickers()
-  document.body.classList.add('mapping')
-  map.hidden = false
-  const pin = mapPoint(station)
-  marker.style.left = pin.x / mapWidth * 100 + '%'
-  marker.style.top = pin.y / mapHeight * 100 + '%'
-
+  setTab(activeTab)
   north.disabled = true
-  const centre = new Vector2()
-  let portrait = false, scale = 1
-  function fit() {
-    const w = map.clientWidth, h = map.clientHeight
-    portrait = w / h < .82
-    const cover = getSelectedMapId() === 'gir' || matchMedia('(any-pointer: coarse)').matches || w <= 900
-    scale = (cover ? Math.max : Math.min)((portrait ? h : w) / mapWidth, (portrait ? w : h) / mapHeight)
-    centre.set(w / 2, h / 2)
-    aerial.style.width = mapWidth * scale + 'px'
-    aerial.style.height = mapHeight * scale + 'px'
-    const rotation = portrait ? 'rotate(-90deg)' : ''
-    aerial.style.transform = 'translate(-50%, -50%) ' + rotation
-    north.querySelector('svg')!.style.transform = rotation
+
+  let step: MenuStep = initialStep
+  const syncStep = () => {
+    const isHome = step === 'home'
+    homeScreen.hidden = !isHome
+    forzaMenu.hidden = isHome
+    document.body.classList.toggle('home-mode', isHome)
+    document.body.classList.toggle('mapping', !isHome)
   }
-  fit()
-  const observer = new ResizeObserver(fit)
-  observer.observe(map)
+  syncStep()
 
   return new Promise<MapChoice>(resolve => {
     const events = new AbortController()
     const options = { signal: events.signal }
+
     function close(choice: MapChoice) {
       document.querySelector<HTMLDialogElement>('#rankings[open]')?.close()
       events.abort()
-      observer.disconnect()
-      map.hidden = true
+      homeScreen.hidden = true
+      forzaMenu.hidden = true
       north.disabled = false
-      document.body.classList.remove('mapping')
+      document.body.classList.remove('home-mode', 'mapping')
       resolve(choice)
     }
-    function choose(s: number, pointer: string) {
-      close({ station: s, action: pointer === 'touch' ? 'drive' : 'preview' })
-    }
-    play.addEventListener('click', () => {
-      audio.unlock()
-      const activeMode = getSelectedModeId()
-      if (getSelectedMapId() === 'gir') {
-        location.href = `/gir-forest.html?car=${getSelectedCarId()}&mode=${activeMode}`
-        return
-      }
-      close({ station, action: 'drive', mode: activeMode })
-    }, options)
-    marker.addEventListener('click', e => choose(station, e.pointerType), options)
-    window.addEventListener('hashchange', close, options)
-    window.addEventListener('keydown', e => {
-      if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
-      if (e.code === 'KeyH') return void document.body.classList.toggle('clean')
-      if (e.target instanceof Element && e.target.closest('button, summary, a[href]') &&
-          (e.key === 'Enter' || e.code === 'Space')) return
-      if (e.key === 'Enter') return play.click()
-      if (!['KeyW', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyC'].includes(e.code) && !/^[0-9]$/.test(e.key)) return
-      if (e.code === 'KeyW' || e.code === 'ArrowUp') audio.unlock()
-      e.preventDefault()
-      close({ key: e, held: true })
-    }, options)
 
-    // Only a single tap or click should select a start.
-    const down = new Vector2()
-    let pointer: number | undefined
-    map.addEventListener('pointerdown', e => {
-      if (!e.isPrimary || e.button !== 0 || e.target === marker) {
-        pointer = undefined
-        return
-      }
-      pointer = e.pointerId
-      map.setPointerCapture(pointer)
-      down.set(e.clientX, e.clientY)
-    }, options)
-    map.addEventListener('pointermove', e => {
-      if (pointer === e.pointerId && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5)
-        pointer = undefined
-    }, options)
-    map.addEventListener('pointerup', e => {
-      if (pointer !== e.pointerId) return
-      pointer = undefined
-      const point = new Vector2(e.clientX, e.clientY).sub(centre)
-      if (portrait) point.set(-point.y, point.x)
-      point.divideScalar(scale).add(new Vector2(mapWidth / 2, mapHeight / 2))
-      const hit = pickRoad(point, Math.max(22, (e.pointerType === 'touch' ? 18 : 8) / scale))
-      if (hit !== undefined) choose(hit, e.pointerType)
-    }, options)
+    homeEnter.addEventListener(
+      'click',
+      () => {
+        audio.unlock()
+        step = 'menu'
+        syncStep()
+      },
+      options
+    )
+
+    backHomeBtn.addEventListener(
+      'click',
+      () => {
+        step = 'home'
+        syncStep()
+      },
+      options
+    )
+
+    play.addEventListener(
+      'click',
+      () => {
+        audio.unlock()
+        const activeMode = getSelectedModeId()
+        if (getSelectedMapId() === 'gir') {
+          location.href = `/gir-forest.html?car=${getSelectedCarId()}&mode=${activeMode}`
+          return
+        }
+        close({ station, action: 'drive', mode: activeMode })
+      },
+      options
+    )
+
+    window.addEventListener('hashchange', close, options)
+    window.addEventListener(
+      'keydown',
+      e => {
+        if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+        if (e.code === 'Enter') {
+          e.preventDefault()
+          if (step === 'home') {
+            audio.unlock()
+            step = 'menu'
+            syncStep()
+          } else {
+            play.click()
+          }
+          return
+        }
+        if (e.code === 'Escape' && step === 'menu') {
+          e.preventDefault()
+          step = 'home'
+          syncStep()
+        }
+      },
+      options
+    )
   })
 }

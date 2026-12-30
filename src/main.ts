@@ -1,7 +1,8 @@
-import { showMap, type MapChoice } from './mapMenu.ts'
+import { showMap, type MapChoice, type MenuStep } from './mapMenu.ts'
 import { buildWorld, worldRenderer } from './world.ts'
-import { CARS, getSelectedCarId } from './cars.ts'
+import { CARS, getSelectedCarId, type CarId } from './cars.ts'
 import { createSundarbansModes, getSelectedModeId, type GameModeId } from './gameModes.ts'
+import { getSettings } from './settings.ts'
 import { installTerrainOcclusion } from './visibility.ts'
 import { renderScale } from './resolution.ts'
 import { glassSpray } from './spray.ts'
@@ -19,6 +20,7 @@ import {
   downhillStart,
   drivingPose,
   linkStart,
+  loadCar,
   practiceStart,
   renderCar
 } from './chase.ts'
@@ -68,7 +70,58 @@ const reflectBoats = harbourMirror(renderer, scene)
 const spray = glassSpray(bed)
 const photograph = lens(renderer, sun, spray, isMobile)
 let audio: ReturnType<typeof sound>
-const drawShadow = carShadow(vehicle.car, sunDirection)
+let activeVehicle = vehicle
+let activeShadow = carShadow(activeVehicle.car, sunDirection)
+const vehicleCache = new Map<CarId, typeof vehicle>([[getSelectedCarId(), vehicle]])
+let swappingCar = false
+
+async function swapVehicle(carId: CarId) {
+  if (swappingCar) return
+  swappingCar = true
+  try {
+    let next = vehicleCache.get(carId)
+    if (!next) {
+      const envTex = probe ? probe.texture : (null as unknown as T.Texture)
+      next = await loadCar(envTex, carId)
+      if (isMobile) {
+        next.car.traverse(node => {
+          node.castShadow = false
+          node.receiveShadow = false
+        })
+      }
+      scene.add(next.car)
+      vehicleCache.set(carId, next)
+    }
+    if (next === activeVehicle) return
+    const wasVisible = activeVehicle.car.visible
+    activeVehicle.car.visible = false
+    next.car.visible = wasVisible
+    activeVehicle = next
+    activeShadow = carShadow(activeVehicle.car, sunDirection)
+  } finally {
+    swappingCar = false
+  }
+}
+
+window.addEventListener('bh-car-changed', e => {
+  void swapVehicle((e as CustomEvent<CarId>).detail)
+})
+
+let paused = false
+const pauseOverlay = document.querySelector<HTMLElement>('#pause-overlay')
+
+function applyGraphicsAndControls() {
+  const s = getSettings()
+  document.body.classList.toggle('tilt-controls', s.controls === 'tilt')
+  if (isMobile) {
+    camera.far = s.graphics === 'low' ? 4200 : s.graphics === 'high' ? 9000 : 6600
+  } else {
+    camera.far = s.graphics === 'low' ? 6500 : s.graphics === 'high' ? 12000 : 11000
+  }
+  resize()
+}
+window.addEventListener('bh-settings-changed', applyGraphicsAndControls)
+
 const motes = forestDust(scene, sun.shadow)
 
 const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6600 : 11000)
@@ -121,7 +174,7 @@ function fit() {
   camera.aspect = innerWidth / innerHeight
   camera.fov = Math.min(88, (2 * Math.atan(Math.tan((38 * Math.PI) / 180) / camera.aspect) * 180) / Math.PI)
   // A short landscape viewport needs extra headroom above the controls for Fuji.
-  if (vehicle.car.visible) camera.fov = T.MathUtils.clamp(camera.fov, innerHeight <= 540 ? 52 : 47.5, 75)
+  if (activeVehicle.car.visible) camera.fov = T.MathUtils.clamp(camera.fov, innerHeight <= 540 ? 52 : 47.5, 75)
   baseFov = camera.fov
   camera.updateProjectionMatrix()
 }
@@ -129,10 +182,13 @@ const quality = renderScale()
 let scale = 1
 function pixelRatio() {
   const pixels = innerWidth * innerHeight
+  const gfx = getSettings().graphics
   if (isMobile) {
-    return Math.min(devicePixelRatio || 1, 0.85)
+    const cap = gfx === 'low' ? 0.65 : gfx === 'high' ? 1.15 : 0.85
+    return Math.min(devicePixelRatio || 1, cap)
   }
-  const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels))
+  const gfxMul = gfx === 'low' ? 0.75 : gfx === 'high' ? 1.2 : 1.0
+  const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels)) * gfxMul
   const floor = scale < 0.7 ? 640000 : 900000
   return Math.min(full, Math.max(Math.sqrt(floor / pixels), full * scale))
 }
@@ -149,27 +205,29 @@ function change(next: typeof mode) {
     document.body.classList.remove('clean')
   }
   mode = next
+  paused = false
+  if (pauseOverlay) pauseOverlay.hidden = true
   keys.clear()
-  vehicle.car.visible = mode === 'route' || mode === 'drive' || mode === 'replay'
+  activeVehicle.car.visible = mode === 'map' || mode === 'route' || mode === 'drive' || mode === 'replay'
   document.body.classList.toggle('driving', mode === 'drive')
   document.body.classList.toggle('replay', mode === 'replay')
-  document.body.classList.toggle('chase', vehicle.car.visible)
-  pitch = 0
-  heading = 0
+  document.body.classList.toggle('chase', activeVehicle.car.visible)
+  pitch = mode === 'map' ? 0.09 : 0
+  heading = mode === 'map' ? 0.6 : 0
   playing = false
   fit()
 }
-async function overview() {
+async function overview(step: MenuStep = 'home') {
   change('map')
-  renderer.setAnimationLoop(null)
   loading.remove()
+  setProgress(1)
   audio.update(undefined, 0, 1, dust.patches)
-  const choice = await showMap(s, audio)
+  restartFrames()
+  const choice = await showMap(s, audio, step)
   resume(choice)
   restartFrames()
 }
 function restartFrames() {
-  if (mode === 'map') return
   last = performance.now()
   renderer.setAnimationLoop(renderFrame)
 }
@@ -362,11 +420,28 @@ function resume(choice: MapChoice) {
     startDriving()
   }
 }
+function setPaused(next: boolean) {
+  if (mode !== 'drive') return
+  paused = next
+  if (pauseOverlay) pauseOverlay.hidden = !next
+  if (next) keys.clear()
+}
+
 document.querySelector('#north')!.addEventListener('click', () => {
-  if (mode !== 'map') overview()
+  if (mode !== 'map') overview('menu')
 })
 document.querySelector('#mobile-pause')?.addEventListener('click', () => {
-  if (mode !== 'map') overview()
+  if (mode === 'drive') setPaused(!paused)
+  else if (mode !== 'map') overview('menu')
+})
+document.querySelector('#pause-resume')?.addEventListener('click', () => setPaused(false))
+document.querySelector('#pause-menu')?.addEventListener('click', () => {
+  setPaused(false)
+  overview('menu')
+})
+document.querySelector('#pause-home')?.addEventListener('click', () => {
+  setPaused(false)
+  overview('home')
 })
 document.querySelector('#mobile-cam')?.addEventListener('click', () => {
   if (mode !== 'drive') return
@@ -386,7 +461,7 @@ document.querySelector('#summary-replay')?.addEventListener('click', () => {
 })
 document.querySelector('#summary-menu')?.addEventListener('click', () => {
   if (modeSummaryEl) modeSummaryEl.hidden = true
-  overview()
+  overview('menu')
 })
 for (const button of document.querySelectorAll<HTMLButtonElement>('#pedals button')) {
   const key = button.dataset.key!
@@ -479,10 +554,10 @@ canvas.addEventListener('pointerup', (e) => {
 })
 
 function positionCamera() {
-  if (vehicle.car.visible) {
+  if (activeVehicle.car.visible) {
     const driving = replay ? car : mode === 'drive' ? renderCar(previous, car, elapsed / step) : undefined
     const pose = driving ? drivingPose(driving) : chasePose(s)
-    vehicle.update(s, pose, driving)
+    activeVehicle.update(s, pose, driving)
     const hud = !document.body.classList.contains('clean')
     if (driving && hud) updateInstruments(driving, input.brake)
     const pedalsVisible = mode === 'drive' && hud && touch.matches
@@ -518,7 +593,8 @@ function launch() {
   else if (id === 'shrine-approach') viewpoint(1)
   else if (id === 'fuji-lookout') viewpoint(3)
   else if (id === 'timber-yard') viewpoint(5)
-  else if (!location.hash || location.hash === '#map') overview()
+  else if (location.hash === '#menu') void overview('menu')
+  else if (!location.hash || location.hash === '#map') void overview('home')
   else if (location.hash === '#drift') practice()
   else if (location.hash === '#link') practice(true)
   else if (shot) showChase(shot.s)
@@ -564,9 +640,9 @@ async function prepareDrive() {
     ])
     return
   }
-  drawShadow(renderer)
+  activeShadow(renderer)
   reflectMountains(renderer,camera.position)
-  probe?.update(vehicle.car.visible ? vehicle.car : camera)
+  probe?.update(activeVehicle.car.visible ? activeVehicle.car : camera)
   // Metal also specializes pipelines by sample count on first draw.
   // Exercise the single-sample path before switching quality in motion.
   const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))
@@ -579,10 +655,9 @@ async function prepareDrive() {
 let last = 0
 export async function startGame(soundEngine: ReturnType<typeof sound>, first?: MapChoice) {
   audio = soundEngine
-  resize()
+  applyGraphicsAndControls()
   if (first) resume(first)
   else launch()
-  if (mode === 'map') return
   await prepareDrive()
   setProgress(1)
   restartFrames()
@@ -596,11 +671,12 @@ function renderFrame(now: number) {
   const interval = (now - last) / 1000
   const dt = T.MathUtils.clamp(interval, 0, 0.1)
   last = now
-  if (mode === 'drive') simulate(dt)
+  if (mode === 'map') heading += dt * 0.22
+  else if (mode === 'drive' && !paused) simulate(dt)
   else if (replay && playing) showReplay(replayTime + dt)
   else if (playing) s = wrap(s + (dt * 22) / meters)
   positionCamera()
-  const active = mode === 'drive' || (replay && playing)
+  const active = (mode === 'drive' && !paused) || (replay && playing)
   const forest = valley(camera.position)
   resting = lastEye.distanceToSquared(camera.position) < 0.00001 ? resting + dt : 0
   lastEye.copy(camera.position)
@@ -609,11 +685,11 @@ function renderFrame(now: number) {
     scale = next
     if (pixelRatio() !== renderer.getPixelRatio()) renderer.setPixelRatio(pixelRatio())
   }
-  if (!isMobile) drawShadow(renderer)
+  if (!isMobile) activeShadow(renderer)
   if (!isMobile) {
-    if (replay) dust.update(playing ? dt : 0, vehicle.car, car)
-    else if (mode === 'drive') dust.update(dt, vehicle.car, car)
-    else if (mode === 'route') dust.update(playing ? dt : 0, vehicle.car)
+    if (replay) dust.update(playing ? dt : 0, activeVehicle.car, car)
+    else if (mode === 'drive' && !paused) dust.update(dt, activeVehicle.car, car)
+    else if (mode === 'route') dust.update(playing ? dt : 0, activeVehicle.car)
   }
   audio.update(active ? car : undefined, forest, 1, dust.patches)
   windTime.value = time.value = now / 1000
@@ -623,10 +699,10 @@ function renderFrame(now: number) {
   selectScenery()
   if (!isMobile) {
     reflectMountains(renderer,camera.position)
-    probe?.update(vehicle.car.visible ? vehicle.car : camera)
+    probe?.update(activeVehicle.car.visible ? activeVehicle.car : camera)
   }
   sky.position.copy(camera.position)
   if (!isMobile) reflectBoats(camera)
-  photograph(scene, camera, vehicle.car, dt, scale)
+  photograph(scene, camera, activeVehicle.car, dt, scale)
   if (loading.isConnected) loading.remove()
 }
