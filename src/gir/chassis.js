@@ -19,7 +19,16 @@ export const setup=[
     corner:12.4,aero:.000196,delivery:.068,spring:1.115,brakes:.615,lock:.441,boost:.969},
   {wb:2.49,radius:.334,front:.484,height:.528,inertia:1.47,drive:0,
     nose:2.215,tail:2.208,redline:7440,gears:[82,133,191,243,292],
-    corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941}
+    corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941},
+  {wb:2.66,radius:.34,front:.44,height:.48,inertia:1.56,drive:.42,
+    nose:2.25,tail:2.25,redline:8000,gears:[68,108,152,196,240,285],
+    corner:11.5,aero:.00015,delivery:.09,spring:1.0,brakes:.61,lock:.48,boost:1.0},
+  {wb:2.95,radius:.34,front:.46,height:.36,inertia:1.32,drive:0,
+    nose:2.35,tail:2.20,redline:11000,gears:[95,142,192,244,298,355],
+    corner:13.8,aero:.00028,delivery:.055,spring:1.18,brakes:.68,lock:.42,boost:1.08},
+  {wb:2.75,radius:.36,front:.43,height:.40,inertia:1.60,drive:.32,
+    nose:2.30,tail:2.32,redline:8500,gears:[102,158,216,278,342,420],
+    corner:13.4,aero:.00025,delivery:.06,spring:1.15,brakes:.66,lock:.44,boost:1.10}
 ]
 
 export function setRatio(s,snap){

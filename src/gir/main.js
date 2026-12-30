@@ -62,6 +62,7 @@ function settings(){
 function fatal(e){
   console.error(e)
   loader.hidden=false;loader.className='error'
+  loader.dataset.error=e?.stack||String(e)
   document.getElementById('loadMessage').textContent=/webgl|context/i.test(e?.message)?
     'WebGL 2 is unavailable. Enable graphics acceleration in your browser and refresh this page.':
     'The game could not load. '+(e?.message||'Please check the game files and refresh.')
@@ -473,7 +474,7 @@ export class Strada {
 }
 
 async function start(){
-  const release=showPlates(loader)
-  try{const app=new Strada();await app.prepare()}finally{release()}
+  const app=new Strada()
+  await app.prepare()
 }
 export function launch(){return start().catch(fatal)}

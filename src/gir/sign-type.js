@@ -34,8 +34,8 @@ const shapes={
 }
 
 export function roadType(c,text,x,y,height,width,colour,spacing=12){
-  const letters=Array.from(text,key=>shapes[key])
-  const run=letters.reduce((sum,[w])=>sum+w+spacing,-spacing)
+  const letters=Array.from(String(text??''),key=>shapes[key]??shapes[key.toUpperCase()]??shapes[' ']??[30,''])
+  const run=Math.max(1,letters.reduce((sum,[w])=>sum+w+spacing,-spacing))
   const scale=Math.min(height/100,width/run)
   c.save()
   c.translate(x-.5*scale*run,y-.5*height)
