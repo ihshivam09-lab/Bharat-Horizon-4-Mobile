@@ -1,4 +1,4 @@
-name: Build Signed Android APK
+name: Bharat Horizon
 
 on:
   push:
@@ -6,8 +6,12 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
+    name: Bharat Horizon
     runs-on: ubuntu-latest
 
     steps:
@@ -56,15 +60,26 @@ jobs:
           cd android
           ./gradlew assembleRelease
 
-      - name: Verify APK Signature
+      - name: Verify & Rename APK
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+          cp android/app/build/outputs/apk/release/app-release.apk "Bharat-Horizon.apk"
 
-      - name: Upload Signed Release APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bharat-horizon-signed-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: Bharat Horizon
+          path: Bharat-Horizon.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release (Direct APK Download)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: Bharat Horizon
+          body: "Bharat Horizon — Signed Android APK (Full-Screen Landscape)"
+          files: Bharat-Horizon.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
