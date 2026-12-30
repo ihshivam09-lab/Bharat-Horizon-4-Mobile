@@ -175,7 +175,8 @@ export function showMap(station: number, audio: ReturnType<typeof sound>) {
   function fit() {
     const w = map.clientWidth, h = map.clientHeight
     portrait = w / h < .82
-    scale = Math.min((portrait ? h : w) / mapWidth, (portrait ? w : h) / mapHeight)
+    const cover = getSelectedMapId() === 'gir' || matchMedia('(any-pointer: coarse)').matches || w <= 900
+    scale = (cover ? Math.max : Math.min)((portrait ? h : w) / mapWidth, (portrait ? w : h) / mapHeight)
     centre.set(w / 2, h / 2)
     aerial.style.width = mapWidth * scale + 'px'
     aerial.style.height = mapHeight * scale + 'px'
