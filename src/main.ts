@@ -70,13 +70,13 @@ let audio: ReturnType<typeof sound>
 const drawShadow = isMobile ? (() => {}) : carShadow(vehicle.car, sunDirection)
 const motes = isMobile ? (() => {}) : forestDust(scene, sun.shadow)
 
-const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 2800 : 11000)
+const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 1600 : 11000)
 if (!isMobile) roadStones(scene, roadMesh.geometry, camera)
 const dust = isMobile
   ? { update() {}, clear() {}, patches: [] }
   : gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
-installTerrainOcclusion(scene, camera, props.cover.terrain)
-const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.0020 : 0.00091)
+if (!isMobile) installTerrainOcclusion(scene, camera, props.cover.terrain)
+const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.0028 : 0.00091)
 const title = document.querySelector('h1')!,
   subtitle = document.querySelector('#subtitle')!
 const north = document.querySelector('#north svg') as SVGElement
@@ -479,7 +479,7 @@ function selectScenery() {
   lastView.copy(camera.matrixWorld)
   lastProjection.copy(camera.projectionMatrix)
   showMeadow(camera)
-  props.cull(camera, density)
+  props.cull(camera, isMobile ? Math.max(density, 0.0085) : density)
 }
 
 // Warm up the same fog and linear output variants used by the driving
@@ -489,11 +489,8 @@ async function prepareDrive() {
   selectScenery()
   sky.position.copy(camera.position)
   if (isMobile) {
-    setProgress(0.95)
-    await Promise.race([
-      renderer.compileAsync(scene, camera).catch(() => {}),
-      new Promise<void>(resolve => setTimeout(resolve, 900))
-    ])
+    setProgress(0.98)
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     return
   }
   drawShadow(renderer)

@@ -131,7 +131,7 @@ export async function buildWorld(
   const finishCrowns = props.flush(scene, aerial)
   report(0.13)
   await nextFrame(mobile)
-  const showMeadow = props.cover.build(scene, windTime)
+  const showMeadow = mobile ? (() => {}) : props.cover.build(scene, windTime)
   report(0.15)
   await nextFrame(mobile)
   // Bake the roadside transforms once. Wind, grass and falling petals are
