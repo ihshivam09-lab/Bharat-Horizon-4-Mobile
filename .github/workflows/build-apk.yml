@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Signed Android APK
 
 on:
   push:
@@ -35,16 +35,36 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Build Debug APK
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/bharat-horizon-release.jks" \
+            -storepass "BharatHorizonRelease2026" \
+            -alias "bharathorizon" \
+            -keypass "BharatHorizonRelease2026" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Shivam Raj, OU=Bharat Horizon, O=Bharat Horizon, L=India, S=Bihar, C=IN"
+
+      - name: Build Signed Release APK
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/bharat-horizon-release.jks
+          RELEASE_STORE_PASSWORD: BharatHorizonRelease2026
+          RELEASE_KEY_ALIAS: bharathorizon
+          RELEASE_KEY_PASSWORD: BharatHorizonRelease2026
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload APK Artifact
+      - name: Verify APK Signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: bharat-horizon-app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: bharat-horizon-signed-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
