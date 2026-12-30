@@ -1843,16 +1843,21 @@ body.mapping #sound {
 }
 #forza-menu #car-picker {
   display: flex !important;
+  align-items: stretch;
   gap: 10px;
   overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 108px;
   padding: 2px 2px 4px;
   scrollbar-width: thin;
 }
 #forza-menu .car-card {
   flex: 0 0 156px;
+  height: auto !important;
+  min-height: 98px !important;
   display: flex;
   flex-direction: column;
-  padding: 0;
+  padding: 0 !important;
   border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -1868,12 +1873,14 @@ body.mapping #sound {
 }
 #forza-menu .car-thumb {
   width: 100%;
-  height: 62px;
+  height: 54px;
   object-fit: cover;
   background: #0d161d;
+  flex-shrink: 0;
 }
 #forza-menu .car-info {
   padding: 6px 8px;
+  flex: 1;
 }
 #forza-menu .car-name {
   font: 700 11.5px/1.2 system-ui, sans-serif;
@@ -1897,16 +1904,19 @@ body.mapping #sound {
   display: grid !important;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
-  height: 100%;
-  max-height: 230px;
+  width: 100%;
+  height: 210px !important;
+  max-height: calc(100vh - 150px);
 }
 .world-card {
   position: relative;
+  height: 100% !important;
+  min-height: 170px !important;
   border-radius: 14px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.18);
   background: #0d1820;
-  padding: 0;
+  padding: 0 !important;
   text-align: left;
   cursor: pointer;
   color: #fff;
