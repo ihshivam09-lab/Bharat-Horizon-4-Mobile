@@ -161,7 +161,7 @@ const customCache = new Map()
 export async function loadCustomMotorScene(customKey) {
   if (customCache.has(customKey)) return customCache.get(customKey)
   const url = customKey === 'mclaren' ? models.mclaren : customKey === 'bugatti' ? models.bugatti : models.car
-  const gltf = await gltfLoader.loadAsync(url)
+  const gltf = await gltfLoader.loadAsync(url.href)
   customCache.set(customKey, gltf.scene)
   return gltf.scene
 }
