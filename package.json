@@ -1,6 +1,9 @@
 {
   "name": "bharat-horizon-4-mobile",
-  "author": "Diffusion Studio Inc.",
+  "version": "1.0.3",
+  "description": "Bharat Horizon (Mobile & Android APK) — The Beauty of Bharat. 3D WebGL Car Racing Game optimized for smartphones with Touch/Tilt/Wheel controls, 2 Maps, 6 Unlockable Cars, 5 Game Modes, and Daily Missions.",
+  "author": "Shivam Raj (https://github.com/ihshivam09-lab)",
+  "homepage": "https://bharathorizon4mobile.vercel.app",
   "repository": "github:ihshivam09-lab/Bharat-Horizon-4-Mobile",
   "license": "MIT",
   "private": true,

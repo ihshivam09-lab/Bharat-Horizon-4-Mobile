@@ -1,43 +1,77 @@
-# Bharat Horizon · THE BEAUTY OF BHARAT
+# Bharat Horizon · Mobile & Android APK Edition
 
 ![Bharat Horizon — One Nation. One Horizon. Unlimited Speed.](public/og.jpg)
 
-**Play Live:** https://bharathorizon4mobile.vercel.app
+**Play Live (Mobile Web):** https://bharathorizon4mobile.vercel.app  
+**Download Android APK (Latest v1.0.3):** https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile/releases/latest  
+**PC Web Edition:** https://bharathorizon.vercel.app  
+**Developer:** **Shivam Raj**
 
-Take a rally car around a 3.56 km dirt circuit in **THE BEAUTY OF BHARAT**. Climb the cedar switchbacks, slide through the rice terraces and follow the cherry trees back to the lake.
+**Bharat Horizon (Mobile Edition)** is a 3D WebGL & Capacitor Android car racing game built with **TypeScript** and **Three.js**, optimized for smooth mobile browser and Android APK gameplay in full-screen landscape mode.
 
-## Play
+---
 
-Open the game in a desktop browser and press **Enter** to start at the yellow marker. To practice a corner, click the road just before it and hold **W** to drive.
+## Features
 
-| Action | Keyboard | Gamepad |
-| --- | --- | --- |
-| Accelerate | W or ↑ | Right trigger |
-| Steer | A / D or ← / → | Left stick |
-| Brake or reverse | S or ↓ | Left trigger |
-| Handbrake | Space | Bottom face button |
-| Nitro | Shift | Right bumper |
+### Mobile & Android APK Optimizations
+- **Auto-Landscape Full-Screen:** Clean landscape wrapper with portrait rotation prompt and zero URL bar inside the Android APK.
+- **3 Steering Modes:** Choose between **Touch Buttons**, **Tilt**, or **Steering Wheel** in Settings.
+- **Performance Tuned:** Configurable Low / Medium / High graphics profiles, object-pooled traffic, and parallel asset loading.
+- **Android APK Releases:** Automated signed release APK builds via GitHub Actions + Capacitor ([Releases](https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile/releases)).
 
-**Try a drift.** Turn in, tap **Space** and steer against the slide. Ease back onto the throttle as the car lines up with the exit.
+### 2 Distinct Maps
+- **Map 1 · Sundarbans:** Scenic coastal forest, wooden bridges, lakeside bends, auto-roaming highway traffic, and slow-motion Accident View on heavy impacts.
+- **Map 2 · Gir Forest:** 24 km multi-lane highway expedition featuring dynamic traffic, mechanical crash physics, and tyre wear.
 
-Press **R** to recover, **Shift + R** to retry from your start or **M** to return to the map.
+### 6 Cars & Coin Progression (100% Free In-Game Economy)
+Start with the free **Skyline GT-R R34** and earn in-game coins from races, exploration, and daily missions to unlock faster machines—no real-money payments:
 
-## Leaderboard
+| Car | Class | Top Speed | Unlock Price |
+| --- | --- | --- | --- |
+| **Skyline GT-R R34** | S1 · JDM Legend | 280 KM/H | **FREE Starter** |
+| **Strale 82** | S1 · Classic Rally | 278 KM/H | 4,500 Coins |
+| **Corsa 6S** | S1 · GT Twin-Turbo | 305 KM/H | 9,000 Coins |
+| **Falco R** | S2 · V10 Track | 335 KM/H | 16,500 Coins |
+| **McLaren MP4-21** | X · Formula V8 | 355 KM/H | 28,000 Coins |
+| **Bugatti Bolide** | X · Hyper Track | 420 KM/H | 45,000 Coins |
 
-Finish a full clockwise lap from your chosen start within 10 minutes. The first clock starts on throttle, brake or nitro. Keep driving through the finish for a flying start on the next lap. Resetting the car starts a fresh run.
+### 5 Game Modes
+1. **Free Roam** — Open-world exploration (`+15 Coins` every `1 km` driven).
+2. **Checkpoint Sprint** — Point-to-point timed race through 10 glowing gates.
+3. **Drift Challenge** — 2-minute slip-angle drift challenge with `1×–5×` multipliers.
+4. **Traffic Dodge** — Endless highway rush with near-miss combos (`+250 PTS`).
+5. **Time Trial** — Hit peak KM/H through 4 speed traps and beat the target time.
 
-**Drift** ranks your highest score. Slide at 9° or more above 6 m/s to score each new metre of road once. Speed and angle increase the points per metre. After at least 8 metres of drifting, switch sides within 2 seconds for another 0.5×, up to 3×. Contact or a long gap breaks the combo. Faster times break ties.
+### Daily Missions (`Tasks` Tab) & Custom Music (`Music` Tab)
+- **Daily Missions:** Complete 5 daily-resetting missions (`Road Warrior`, `Speed Demon`, `Drift King`, `Close Shave`, `Event Finisher`) for bonus coins.
+- **Custom Audio Player:** Select any `MP3`, `WAV`, `OGG`, or `M4A` track from your phone to loop while driving (persisted in IndexedDB).
 
-**Time Attack** ranks your fastest lap, with drift points breaking ties. A lap without points enters Time Attack only.
+---
 
-If multiple drivers finish with identical points, drift distance and lap time, they share one rank. The public board shows one name for that result. Your personal best still shows your own name.
+## Local Development
 
-Laps post automatically under a generated public name. Open **Leaderboard** on the map, select the pencil beside your name and choose **Save** to update both boards. The server replays your inputs to verify each lap and keeps your best result per board. A browser cookie identifies the driver, so clearing cookies or switching devices starts a new driver.
+Built with **TypeScript**, **Three.js**, **Vite**, and **Capacitor**.
 
-## Development
+```bash
+git clone https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile.git
+cd Bharat-Horizon-4-Mobile
+npm ci
+npm run dev
+```
 
-Built with TypeScript and Three.js. The driving simulation runs at 120 Hz and samples the road under each tire.
+Open `http://127.0.0.1:5173/` in your browser. Run `npm run build && npm test` to verify TypeScript compilation, production bundle, and all `246` automated tests.
 
-To play locally, clone the [GitHub repository](https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile). With Node.js 22.18+ installed, run `npm ci` and `npm run dev`, then open [Bharat Horizon](http://127.0.0.1:5173/).
+---
 
-[Development notes](DEVELOPMENT.md) · [MIT License](LICENSE) © 2026 Diffusion Studio Inc.
+## Developer & Links
+
+- **Developer:** Shivam Raj
+- **GitHub:** https://github.com/ihshivam09-lab
+- **Instagram:** https://www.instagram.com/_ih_shivam_09/
+- **Telegram:** https://t.me/ihshivam09
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE) © 2026 **Shivam Raj**.
