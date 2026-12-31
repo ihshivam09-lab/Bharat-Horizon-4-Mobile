@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Bharat Horizon v 1.0.0</string>
-    <string name="title_activity_main">Bharat Horizon v 1.0.0</string>
+    <string name="app_name">Bharat Horizon</string>
+    <string name="title_activity_main">Bharat Horizon</string>
     <string name="package_name">com.shivamraj.bharathorizon</string>
     <string name="custom_url_scheme">com.shivamraj.bharathorizon</string>
 </resources>

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.shivamraj.bharathorizon',
-  appName: 'Bharat Horizon v 1.0.0',
+  appName: 'Bharat Horizon',
   webDir: 'dist/client',
   server: {
     androidScheme: 'https'
