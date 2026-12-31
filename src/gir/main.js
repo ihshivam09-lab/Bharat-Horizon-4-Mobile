@@ -20,6 +20,7 @@ import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 import {addCoins,formatTimeMs,getProgress,recordBestScore,recordBestTime} from '../gameModes.ts'
+import {musicPlayer} from '../musicPlayer.ts'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -78,6 +79,17 @@ export class Strada {
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
     this.audio=new AudioDirector(this.prefs)
+    void musicPlayer.init().then(()=>{
+      if(musicPlayer.getState().hasCustom){
+        this.prefs.music=0
+      }
+    })
+    window.addEventListener('pointerdown',()=>{
+      if(musicPlayer.getState().hasCustom){
+        this.prefs.music=0
+        musicPlayer.startGameplayMusic()
+      }
+    },{once:true})
     this.audio.onTrack=id=>{
       this.save()
       if(!this.menu.page)this.hud.toast('Now playing   /   '+tracks[id],3)

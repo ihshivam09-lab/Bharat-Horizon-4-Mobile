@@ -25,6 +25,7 @@ import {
   type GraphicsQuality
 } from './settings.ts'
 import { length, meters } from './map.ts'
+import { musicPlayer } from './musicPlayer.ts'
 import type { sound } from './sound.ts'
 
 export type MapChoice =
@@ -33,7 +34,7 @@ export type MapChoice =
   | HashChangeEvent
 
 export type MenuStep = 'home' | 'menu'
-export type TabId = 'home' | 'garage' | 'maps' | 'modes'
+export type TabId = 'home' | 'garage' | 'maps' | 'modes' | 'music'
 
 const forzaMenu = document.querySelector<HTMLElement>('#forza-menu')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
@@ -63,7 +64,8 @@ const tabPanels: Record<TabId, HTMLElement | null> = {
   home: document.querySelector<HTMLElement>('#tab-home'),
   garage: document.querySelector<HTMLElement>('#tab-garage'),
   maps: document.querySelector<HTMLElement>('#tab-maps'),
-  modes: document.querySelector<HTMLElement>('#tab-modes')
+  modes: document.querySelector<HTMLElement>('#tab-modes'),
+  music: document.querySelector<HTMLElement>('#tab-music')
 }
 
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
@@ -386,6 +388,45 @@ export function renderPickers() {
 }
 renderPickers()
 
+const musicSongName = document.querySelector<HTMLElement>('#music-song-name')
+const musicPlayToggle = document.querySelector<HTMLButtonElement>('#music-play-toggle')
+const musicVolumeSlider = document.querySelector<HTMLInputElement>('#music-volume-slider')
+const musicVolumeVal = document.querySelector<HTMLElement>('#music-volume-val')
+const musicPickBtn = document.querySelector<HTMLButtonElement>('#music-pick-btn')
+const musicResetBtn = document.querySelector<HTMLButtonElement>('#music-reset-btn')
+const musicFileInput = document.querySelector<HTMLInputElement>('#music-file-input')
+
+musicPlayer.subscribe(state => {
+  if (musicSongName) musicSongName.textContent = state.songName
+  if (musicPlayToggle) {
+    musicPlayToggle.disabled = !state.hasCustom
+    musicPlayToggle.textContent = state.playing ? 'Pause' : 'Play'
+  }
+  if (musicVolumeSlider) musicVolumeSlider.value = String(state.volume)
+  if (musicVolumeVal) musicVolumeVal.textContent = `${state.volume}%`
+  if (musicPickBtn) musicPickBtn.textContent = state.hasCustom ? 'Change Music' : 'Select from Device'
+  if (musicResetBtn) musicResetBtn.hidden = !state.hasCustom
+})
+
+musicPickBtn?.addEventListener('click', () => musicFileInput?.click())
+musicFileInput?.addEventListener('change', () => {
+  const file = musicFileInput.files?.[0]
+  if (file) {
+    void musicPlayer.loadFile(file)
+    musicFileInput.value = ''
+  }
+})
+musicPlayToggle?.addEventListener('click', () => {
+  void musicPlayer.togglePlay()
+})
+musicVolumeSlider?.addEventListener('input', () => {
+  musicPlayer.setVolume(Number(musicVolumeSlider.value))
+})
+musicResetBtn?.addEventListener('click', () => {
+  void musicPlayer.resetToDefault()
+})
+void musicPlayer.init()
+
 export function showMap(station: number, audio: ReturnType<typeof sound>, initialStep: MenuStep = 'home') {
   renderPickers()
   setMenuTab(initialStep === 'home' ? 'home' : activeTab === 'home' ? 'modes' : activeTab)
@@ -412,6 +453,7 @@ export function showMap(station: number, audio: ReturnType<typeof sound>, initia
       'click',
       () => {
         audio.unlock()
+        musicPlayer.startGameplayMusic()
         const activeMode = getSelectedModeId()
         if (getSelectedMapId() === 'gir') {
           location.href = `/gir-forest.html?car=${getSelectedCarId()}&mode=${activeMode}`

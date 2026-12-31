@@ -133,6 +133,32 @@
         <section id="tab-modes" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
           <div id="mode-picker" role="radiogroup" aria-label="Select Game Mode"></div>
         </section>
+
+        <!-- Music Tab -->
+        <section id="tab-music" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
+          <div class="music-card">
+            <div class="music-head">
+              <div>
+                <span class="garage-class">AUDIO PLAYER</span>
+                <h2 id="music-song-name">Default Game Music</h2>
+                <p id="music-sub">Select any MP3, WAV, OGG, or M4A track from your device to loop while driving.</p>
+              </div>
+            </div>
+            <div class="music-controls">
+              <button id="music-play-toggle" type="button" class="music-btn" disabled>Play</button>
+              <div class="music-vol-wrap">
+                <span>Volume</span>
+                <input id="music-volume-slider" type="range" min="0" max="100" step="5" value="70" aria-label="Music Volume" />
+                <b id="music-volume-val">70%</b>
+              </div>
+            </div>
+            <div class="music-actions">
+              <button id="music-pick-btn" type="button" class="music-primary-btn">Select from Device</button>
+              <button id="music-reset-btn" type="button" class="music-btn" hidden>Reset to Default</button>
+              <input id="music-file-input" type="file" accept="audio/*" hidden />
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- 2. Bottom Navigation Bar + 3. Primary DRIVE Button -->
@@ -142,6 +168,7 @@
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="garage">Garage</button>
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="maps">Maps</button>
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="modes">Modes</button>
+          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="music">Music</button>
         </nav>
 
         <div class="fh-actions">

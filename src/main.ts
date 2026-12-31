@@ -3,6 +3,7 @@ import { buildWorld, worldRenderer } from './world.ts'
 import { CARS, getSelectedCarId, type CarId } from './cars.ts'
 import { createSundarbansModes, getSelectedModeId, type GameModeId } from './gameModes.ts'
 import { getSelectedPaint, getSettings } from './settings.ts'
+import { musicPlayer } from './musicPlayer.ts'
 import { installTerrainOcclusion } from './visibility.ts'
 import { renderScale } from './resolution.ts'
 import { glassSpray } from './spray.ts'
@@ -341,6 +342,7 @@ function startDriving(recover = false) {
     activeMode = getSelectedModeId()
     gameModes.start(activeMode, s)
     if (modeSummaryEl) modeSummaryEl.hidden = true
+    musicPlayer.startGameplayMusic()
   }
   car = fresh
   lap = new Lap(car.s)
@@ -467,7 +469,12 @@ function setPaused(next: boolean) {
   if (mode !== 'drive') return
   paused = next
   if (pauseOverlay) pauseOverlay.hidden = !next
-  if (next) keys.clear()
+  if (next) {
+    keys.clear()
+    musicPlayer.pause()
+  } else {
+    musicPlayer.startGameplayMusic()
+  }
 }
 
 document.querySelector('#north')!.addEventListener('click', () => {
