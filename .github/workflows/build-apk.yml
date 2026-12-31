@@ -64,22 +64,22 @@ jobs:
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
-          cp android/app/build/outputs/apk/release/app-release.apk "Bharat Horizon v 1.0.1.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "Bharat Horizon v 1.0.3.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bharat Horizon v 1.0.1
-          path: Bharat Horizon v 1.0.1.apk
+          name: Bharat Horizon v 1.0.3
+          path: Bharat Horizon v 1.0.3.apk
           if-no-files-found: error
           retention-days: 30
 
       - name: Publish GitHub Release (Direct APK Download)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.1
-          name: Bharat Horizon v 1.0.1
-          body: "Bharat Horizon v 1.0.1 — Signed Android APK (Full-Screen Landscape)"
-          files: Bharat Horizon v 1.0.1.apk
+          tag_name: v1.0.3
+          name: Bharat Horizon v 1.0.3
+          body: "Bharat Horizon v 1.0.3 — Signed Android APK (Full-Screen Landscape)"
+          files: Bharat Horizon v 1.0.3.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
