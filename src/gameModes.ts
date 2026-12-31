@@ -207,18 +207,24 @@ export function createSundarbansModes(
   let flashTimer = 0
   let finished = false
   let summary: ModeSummary | null = null
+  let accidentPending = false
 
   function wrapS(val: number) {
     return ((val % 1) + 1) % 1
   }
 
-  function placeOnRoad(obj: T.Object3D, roadS: number, lateralM = 0, yOffset = 0) {
+  function placeOnRoad(obj: T.Object3D, roadS: number, lateralM = 0, yOffset = 0, reverse = false) {
     const p = at(wrapS(roadS))
     const f = frame(wrapS(roadS))
     tmpPos.copy(p).addScaledVector(f.right, lateralM / meters)
     tmpPos.y = Math.max(p.y, ground(tmpPos.x, tmpPos.z)) + yOffset
     obj.position.copy(tmpPos)
-    tmpLook.lookAt(tmpOrigin, f.dir, tmpUp)
+    if (reverse) {
+      tmpPos.copy(f.dir).negate()
+      tmpLook.lookAt(tmpOrigin, tmpPos, tmpUp)
+    } else {
+      tmpLook.lookAt(tmpOrigin, f.dir, tmpUp)
+    }
     obj.quaternion.setFromRotationMatrix(tmpLook)
   }
 
@@ -248,6 +254,7 @@ export function createSundarbansModes(
     flashTimer = 0
     finished = false
     summary = null
+    accidentPending = false
     hideAllVisuals()
 
     countdown = mode === 'freeroam' ? 0 : 3.4
@@ -265,17 +272,20 @@ export function createSundarbansModes(
       placeOnRoad(trapGroup, trapTargets[0], 0, 0)
       cpMesh.visible = true
       placeOnRoad(cpMesh, wrapS(startS + 0.62), 0, 0.06)
-    } else if (mode === 'dodge') {
-      for (let i = 0; i < POOL_SIZE; i++) {
-        const t = trafficPool[i]
-        t.active = true
-        t.nearMissed = false
-        t.lane = i % 2 === 0 ? -1 : 1
-        t.speed = 11 + (i % 3) * 3.5
-        t.s = wrapS(startS + (55 + i * 48) / (circuitLen * meters))
-        t.group.visible = true
-        placeOnRoad(t.group, t.s, t.lane * 2.1, 0)
-      }
+    }
+
+    // Spawn roaming traffic cars across all Sundarbans modes
+    for (let i = 0; i < POOL_SIZE; i++) {
+      const t = trafficPool[i]
+      t.active = true
+      t.nearMissed = false
+      t.lane = i % 2 === 0 ? -1 : 1
+      const baseSpeed = 11 + (i % 3) * 3.5
+      t.speed = mode === 'dodge' ? baseSpeed : t.lane < 0 ? -baseSpeed : baseSpeed
+      const spacing = mode === 'dodge' ? 48 : 85
+      t.s = wrapS(startS + (55 + i * spacing) / (circuitLen * meters))
+      t.group.visible = true
+      placeOnRoad(t.group, t.s, t.lane * 2.1, 0, t.speed < 0)
     }
   }
 
@@ -299,16 +309,68 @@ export function createSundarbansModes(
     return ds * circuitLen * meters
   }
 
+  function updateTraffic(dt: number, car: { s: number; x: number; z: number; forward: number }) {
+    const pCar = at(wrapS(car.s))
+    const fCar = frame(wrapS(car.s))
+    const carLateralM = ((car.x - pCar.x) * fCar.right.x + (car.z - pCar.z) * fCar.right.z) * meters
+    const kmh = Math.abs(car.forward) * 3.6
+    for (let i = 0; i < POOL_SIZE; i++) {
+      const t = trafficPool[i]
+      if (!t.active) continue
+      t.s = wrapS(t.s + (t.speed * dt) / (circuitLen * meters))
+      placeOnRoad(t.group, t.s, t.lane * 2.1, 0, t.speed < 0)
+
+      const dsM = forwardDeltaM(car.s, t.s)
+      const dlM = Math.abs(carLateralM - t.lane * 2.1)
+      if (dsM < -35 || dsM > 450) {
+        t.s = wrapS(car.s + (220 + i * 36) / (circuitLen * meters))
+        t.lane = Math.random() > 0.5 ? 1 : -1
+        const baseSpeed = 11 + (i % 3) * 3.5
+        t.speed = mode === 'dodge' ? baseSpeed : t.lane < 0 ? -baseSpeed : baseSpeed
+        t.nearMissed = false
+        continue
+      }
+      if (Math.abs(dsM) < 3.6 && dlM < 1.65) {
+        if (mode === 'dodge') {
+          const isBest = recordBestScore('sundarbans-dodge', totalScore)
+          const coins = Math.max(50, Math.round(totalScore / 25))
+          finishRun(
+            'TRAFFIC COLLISION!',
+            `Near Misses: ${nearMissCount} · Time: ${formatTimeMs(elapsedMs)}`,
+            'High Score',
+            `${totalScore.toLocaleString('en-US')} PTS`,
+            coins,
+            isBest
+          )
+          return
+        }
+        t.s = wrapS(car.s + (260 + i * 30) / (circuitLen * meters))
+        accidentPending = true
+        triggerFlash('ACCIDENT · IMPACT!')
+        continue
+      }
+      if (mode === 'dodge' && !t.nearMissed && dsM < -2.0 && dsM > -10.0 && dlM < 3.5 && kmh > 60) {
+        t.nearMissed = true
+        nearMissCount++
+        totalScore += 250
+        triggerFlash('NEAR MISS! +250')
+      }
+    }
+  }
+
   function update(dt: number, car: { s: number; x: number; z: number; forward: number; sideways: number; recovered?: boolean }) {
-    if (mode === 'freeroam' || finished) return
     if (flashTimer > 0) {
       flashTimer = Math.max(0, flashTimer - dt)
       if (flashTimer === 0) flashText = ''
     }
+    if (finished) return
     if (countdown > 0) {
       countdown = Math.max(0, countdown - dt)
       return
     }
+
+    updateTraffic(dt, car)
+    if (mode === 'freeroam' || finished) return
 
     elapsedMs += dt * 1000
     const kmh = Math.abs(car.forward) * 3.6
@@ -372,45 +434,6 @@ export function createSundarbansModes(
       }
     } else if (mode === 'dodge') {
       totalScore += Math.round(kmh * dt * 1.5)
-      const pCar = at(wrapS(car.s))
-      const fCar = frame(wrapS(car.s))
-      const carLateralM = ((car.x - pCar.x) * fCar.right.x + (car.z - pCar.z) * fCar.right.z) * meters
-      for (let i = 0; i < POOL_SIZE; i++) {
-        const t = trafficPool[i]
-        t.s = wrapS(t.s + t.speed * dt / (circuitLen * meters))
-        placeOnRoad(t.group, t.s, t.lane * 2.1, 0)
-
-        const dsM = forwardDeltaM(car.s, t.s)
-        const dlM = Math.abs(carLateralM - t.lane * 2.1)
-        // Recycle traffic car once 25m behind camera
-        if (dsM < -25) {
-          t.s = wrapS(car.s + (220 + i * 28) / (circuitLen * meters))
-          t.lane = Math.random() > 0.5 ? 1 : -1
-          t.nearMissed = false
-          continue
-        }
-        // Major collision check
-        if (Math.abs(dsM) < 3.6 && dlM < 1.65) {
-          const isBest = recordBestScore('sundarbans-dodge', totalScore)
-          const coins = Math.max(50, Math.round(totalScore / 25))
-          finishRun(
-            'TRAFFIC COLLISION!',
-            `Near Misses: ${nearMissCount} · Time: ${formatTimeMs(elapsedMs)}`,
-            'High Score',
-            `${totalScore.toLocaleString('en-US')} PTS`,
-            coins,
-            isBest
-          )
-          return
-        }
-        // Near miss reward
-        if (!t.nearMissed && dsM < -2.0 && dsM > -10.0 && dlM < 3.5 && kmh > 60) {
-          t.nearMissed = true
-          nearMissCount++
-          totalScore += 250
-          triggerFlash('NEAR MISS! +250')
-        }
-      }
     } else if (mode === 'timetrial') {
       if (trapIdx < trapTargets.length) {
         const dTrap = Math.abs(forwardDeltaM(car.s, trapTargets[trapIdx]))
@@ -487,5 +510,16 @@ export function createSundarbansModes(
     }
   }
 
-  return { start, update, getHudState, reset: () => start(mode, startS) }
+  return {
+    start,
+    update,
+    getHudState,
+    consumeAccident: () => {
+      const v = accidentPending
+      accidentPending = false
+      return v
+    },
+    triggerAccidentFlash: (msg = 'ACCIDENT · IMPACT!') => triggerFlash(msg),
+    reset: () => start(mode, startS)
+  }
 }

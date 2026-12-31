@@ -165,6 +165,6 @@ export function loaderProgress(root,label,offline){
     value=pct
     root.style.setProperty('--loaded',String(value))
     if(num)num.textContent=Math.round(value*100)+'%'
-    if(label.textContent!==stage)label.textContent=stage
+    void stage
   }
 }

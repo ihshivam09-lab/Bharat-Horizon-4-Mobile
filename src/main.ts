@@ -331,7 +331,9 @@ function togglePlayback() {
   if (replayTime === replay.seconds) seekReplay(0)
   playing = !playing
 }
+let accidentTimer = 0
 function startDriving(recover = false) {
+  accidentTimer = 0
   if (mode !== 'drive') startStation = s
   change('drive')
   const fresh = spawn(s)
@@ -367,14 +369,31 @@ function simulate(dt: number) {
       : undefined
   input = drivingInput(keys, pad)
   gameModes.update(dt, car)
+  if (gameModes.consumeAccident()) {
+    accidentTimer = 2.2
+    car.forward *= 0.2
+  }
+  if (accidentTimer > 0) {
+    accidentTimer = Math.max(0, accidentTimer - dt)
+    heading += dt * 1.15
+    pitch = 0.16
+    if (accidentTimer === 0) {
+      heading = 0
+      pitch = 0
+    }
+  }
   const mHud = gameModes.getHudState()
   elapsed += dt
   while (elapsed >= step) {
     elapsed -= step
-    if (mHud.lockedControls || mHud.summary) continue
+    if (mHud.lockedControls || mHud.summary || accidentTimer > 0) continue
     if (round === 1 && !lap.ticks && !input.throttle && !input.brake && !input.nitro) continue
     Object.assign(previous, car)
     const hit = drive(car, input, CARS[getSelectedCarId()])
+    if (hit && car.impact > 6.5 && accidentTimer <= 0) {
+      accidentTimer = 2.2
+      gameModes.triggerAccidentFlash('ACCIDENT · IMPACT!')
+    }
     if (lap.ticks < maxTicks) {
       lap.record(input)
       lap.advance(car, hit)
@@ -663,7 +682,7 @@ function positionCamera() {
     const pedalsVisible = mode === 'drive' && hud && touch.matches
     const inset = pedalsVisible ? (innerHeight <= 540 ? 80 : 112) : 0
     const bottom = Math.min(0.84, 1 - inset / innerHeight, 0.52 + camera.aspect * 0.22)
-    const fovNow = mode === 'map' ? baseFov - currentZoom * 6.5 : baseFov
+    const fovNow = mode === 'map' ? baseFov - currentZoom * 6.5 : accidentTimer > 0 ? baseFov - 4 : baseFov
     chaseCamera(camera, pose, heading, pitch, bottom, fovNow)
   } else {
     // The portrait field of view crops the summit off the right edge.
