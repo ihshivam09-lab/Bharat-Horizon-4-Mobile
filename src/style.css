@@ -1577,7 +1577,7 @@ body:not(.driving) #lap-hud, .clean #lap-hud, #rankings [hidden] { display: none
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
   pointer-events: none;
   color: #f5fafb;
   background: linear-gradient(180deg, rgba(6, 12, 18, 0.56) 0%, transparent 24%, transparent 74%, rgba(6, 12, 18, 0.72) 100%);
@@ -1674,7 +1674,7 @@ body.mapping #sound {
   display: flex;
   align-items: center;
   pointer-events: none;
-  padding: 6px 0;
+  padding: 4px 0 0;
 }
 .fh-panel {
   width: 100%;
@@ -1693,7 +1693,7 @@ body.mapping #sound {
   align-items: flex-end;
 }
 .fh-drag-hint {
-  margin-bottom: 6px;
+  margin-bottom: 2px;
   padding: 5px 12px;
   border-radius: 999px;
   background: rgba(10, 18, 26, 0.55);
