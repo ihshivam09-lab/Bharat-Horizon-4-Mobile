@@ -38,7 +38,11 @@ export class CustomMotor extends T.Group {
       lamps: { value: 0 },
       reverse: { value: 0 },
       interiorShade: { value: 1 },
-      coachFinish: { value: new T.Vector4(0, 0, 0, baseData.id) }
+      coachFinish: { value: new T.Vector4(0, 0, 0, baseData.id) },
+      surfaceTag: { value: 0.78 },
+      playerPos: { value: new T.Vector3() },
+      playerDir: { value: new T.Vector3(0, 0, -1) },
+      odometer: { value: 0 }
     }
     this.material = new T.ShaderMaterial({
       uniforms: this.params,
