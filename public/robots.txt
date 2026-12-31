@@ -1,2 +1,7 @@
+User-agent: *
+Allow: /
+
 User-agent: Twitterbot
 Allow: /
+
+Sitemap: https://bharathorizon4mobile.vercel.app/sitemap.xml
