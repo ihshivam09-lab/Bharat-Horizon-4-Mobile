@@ -166,7 +166,7 @@ function damageMaterial(source,map,heat,panel){
 // solver when a car is actually struck, never uploaded by these proxies.
 // Keep a reference during repairs so the next impact can reuse the program.
 export function impactPrograms(cars,fx){
-  return cars.filter(car=>car?.shell).map(car=>{
+  return cars.filter(car=>car?.shell?.material&&car?.shell?.geometry).map(car=>{
     const material=damageMaterial(car.shell.material,fx.wear,fx.heat,{uniforms:{}})
     const proxy=new T.Mesh(car.shell.geometry,material)
     proxy.visible=false
