@@ -1847,21 +1847,28 @@ body.mapping #sound {
   gap: 10px;
   overflow-x: auto;
   overflow-y: hidden;
-  min-height: 108px;
-  padding: 2px 2px 4px;
+  min-height: 122px;
+  padding: 2px 2px 8px;
   scrollbar-width: thin;
 }
+#forza-menu #car-picker::-webkit-scrollbar {
+  height: 5px;
+}
+#forza-menu #car-picker::-webkit-scrollbar-thumb {
+  background: rgba(255, 189, 56, 0.7);
+  border-radius: 999px;
+}
 #forza-menu .car-card {
-  flex: 0 0 156px;
+  flex: 0 0 164px;
   height: auto !important;
-  min-height: 98px !important;
+  min-height: 108px !important;
   display: flex;
   flex-direction: column;
   padding: 0 !important;
   border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(16, 28, 36, 0.78);
+  background: rgba(16, 28, 36, 0.82);
   color: #fff;
   text-align: left;
   cursor: pointer;
@@ -1873,17 +1880,20 @@ body.mapping #sound {
 }
 #forza-menu .car-thumb {
   width: 100%;
-  height: 54px;
+  height: 56px;
   object-fit: cover;
   background: #0d161d;
   flex-shrink: 0;
 }
 #forza-menu .car-info {
-  padding: 6px 8px;
+  padding: 7px 9px 8px;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 #forza-menu .car-name {
-  font: 700 11.5px/1.2 system-ui, sans-serif;
+  font: 700 11.5px/1.25 system-ui, sans-serif;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1891,9 +1901,9 @@ body.mapping #sound {
 #forza-menu .car-meta {
   display: flex;
   justify-content: space-between;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 10px;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.72);
 }
 #forza-menu .car-meta b {
   color: #ffbd38;
