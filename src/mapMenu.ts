@@ -16,9 +16,11 @@ import {
   type GameModeId
 } from './gameModes.ts'
 import {
+  PAINT_SWATCHES,
+  getSelectedPaint,
   getSettings,
+  setSelectedPaint,
   updateSettings,
-  type AudioVolume,
   type ControlMode,
   type GraphicsQuality
 } from './settings.ts'
@@ -31,35 +33,37 @@ export type MapChoice =
   | HashChangeEvent
 
 export type MenuStep = 'home' | 'menu'
-type TabId = 'garage' | 'world' | 'events' | 'settings'
+export type TabId = 'home' | 'garage' | 'maps' | 'modes'
 
-const homeScreen = document.querySelector<HTMLElement>('#home-screen')!
-const homeEnter = document.querySelector<HTMLButtonElement>('#home-enter')!
 const forzaMenu = document.querySelector<HTMLElement>('#forza-menu')!
-const backHomeBtn = document.querySelector<HTMLButtonElement>('#menu-back-home')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
 const play = document.querySelector<HTMLButtonElement>('#play')!
 const shortcuts = document.querySelector<HTMLDetailsElement>('#shortcuts')!
 
+const levelBadge = document.querySelector<HTMLElement>('#level-badge')
+const coinsBadge = document.querySelector<HTMLElement>('#coins-badge')
+const openSettingsBtn = document.querySelector<HTMLButtonElement>('#open-settings')
+const settingsModal = document.querySelector<HTMLElement>('#settings-modal')
+const settingsCloseBtn = document.querySelector<HTMLButtonElement>('#settings-close')
+const settingsPanel = document.querySelector<HTMLElement>('#settings-panel')
+
 const mapPicker = document.querySelector<HTMLElement>('#map-picker')
 const modePicker = document.querySelector<HTMLElement>('#mode-picker')
-const coinsBadge = document.querySelector<HTMLElement>('#coins-badge')
 const carPicker = document.querySelector<HTMLElement>('#car-picker')
-const settingsPanel = document.querySelector<HTMLElement>('#settings-panel')
+const paintPicker = document.querySelector<HTMLElement>('#paint-picker')
 
 const garageClass = document.querySelector<HTMLElement>('#garage-class')
 const garageName = document.querySelector<HTMLElement>('#garage-name')
-const garageDesc = document.querySelector<HTMLElement>('#garage-desc')
 const garageStats = document.querySelector<HTMLElement>('#garage-stats')
 const garagePrev = document.querySelector<HTMLButtonElement>('#garage-prev')
 const garageNext = document.querySelector<HTMLButtonElement>('#garage-next')
 
 const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.forza-tab'))
 const tabPanels: Record<TabId, HTMLElement | null> = {
+  home: document.querySelector<HTMLElement>('#tab-home'),
   garage: document.querySelector<HTMLElement>('#tab-garage'),
-  world: document.querySelector<HTMLElement>('#tab-world'),
-  events: document.querySelector<HTMLElement>('#tab-events'),
-  settings: document.querySelector<HTMLElement>('#tab-settings')
+  maps: document.querySelector<HTMLElement>('#tab-maps'),
+  modes: document.querySelector<HTMLElement>('#tab-modes')
 }
 
 const compact = matchMedia('(max-width: 900px), (max-height: 580px)')
@@ -109,9 +113,9 @@ const MODE_DESCRIPTIONS: Record<GameModeId, { title: string; desc: string }> = {
 const sundarbansPhoto = new URL('../assets/north-shore.webp', import.meta.url).href
 const girPhoto = '/plates/2.webp'
 
-let activeTab: TabId = 'garage'
+let activeTab: TabId = 'home'
 
-function setTab(next: TabId) {
+export function setMenuTab(next: TabId) {
   activeTab = next
   for (const btn of tabButtons) {
     const isSel = btn.dataset.tab === next
@@ -122,14 +126,27 @@ function setTab(next: TabId) {
     const panel = tabPanels[id]
     if (panel) panel.hidden = id !== next
   }
+  document.body.classList.toggle('garage-zoom', next === 'garage')
+  window.dispatchEvent(new CustomEvent('bh-tab-changed', { detail: next }))
 }
 
 for (const btn of tabButtons) {
   btn.addEventListener('click', () => {
     const t = btn.dataset.tab as TabId | undefined
-    if (t) setTab(t)
+    if (t) setMenuTab(t)
   })
 }
+
+openSettingsBtn?.addEventListener('click', () => {
+  renderSettings()
+  if (settingsModal) settingsModal.hidden = false
+})
+settingsCloseBtn?.addEventListener('click', () => {
+  if (settingsModal) settingsModal.hidden = true
+})
+settingsModal?.addEventListener('click', e => {
+  if (e.target === settingsModal) settingsModal.hidden = true
+})
 
 function selectCar(carId: CarId) {
   const prev = getSelectedCarId()
@@ -156,16 +173,39 @@ function renderGarageHero() {
   const cls = car.topSpeedKmh >= 350 ? 'X' : car.topSpeedKmh >= 320 ? 'S2' : 'S1'
   if (garageClass) garageClass.textContent = `${cls} · ${car.tag.toUpperCase()}`
   if (garageName) garageName.textContent = car.name
-  if (garageDesc) garageDesc.textContent = car.description
   if (garageStats) {
     const speedPct = Math.min(100, Math.round((car.topSpeedKmh / 420) * 100))
     const accelPct = Math.min(100, Math.round((car.accelScale / 1.5) * 100))
     const gripPct = Math.min(100, Math.round((car.gripScale / 1.2) * 100))
+    const nitroPct = Math.min(100, Math.round(72 + (car.powerScale - 1) * 45))
     garageStats.innerHTML = `
-      <div class="stat-row"><span>Speed</span><div class="stat-track"><i style="width:${speedPct}%"></i></div><b>${car.topSpeedKmh}</b></div>
+      <div class="stat-row"><span>Top Speed</span><div class="stat-track"><i style="width:${speedPct}%"></i></div><b>${car.topSpeedKmh}</b></div>
       <div class="stat-row"><span>Accel</span><div class="stat-track"><i style="width:${accelPct}%"></i></div><b>${(accelPct / 10).toFixed(1)}</b></div>
       <div class="stat-row"><span>Handling</span><div class="stat-track"><i style="width:${gripPct}%"></i></div><b>${(gripPct / 10).toFixed(1)}</b></div>
+      <div class="stat-row"><span>Nitro</span><div class="stat-track"><i style="width:${nitroPct}%"></i></div><b>${(nitroPct / 10).toFixed(1)}</b></div>
     `
+  }
+
+  if (paintPicker) {
+    const activePaint = getSelectedPaint()
+    paintPicker.innerHTML = ''
+    for (const sw of PAINT_SWATCHES) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'paint-dot' + (sw.hex === activePaint ? ' selected' : '')
+      btn.setAttribute('role', 'radio')
+      btn.setAttribute('aria-checked', String(sw.hex === activePaint))
+      btn.setAttribute('aria-label', sw.name)
+      btn.title = sw.name
+      btn.style.background = sw.hex
+        ? sw.hex
+        : 'linear-gradient(135deg, #4f6b7a 0% 50%, #c8d6df 50% 100%)'
+      btn.addEventListener('click', () => {
+        setSelectedPaint(sw.hex)
+        renderGarageHero()
+      })
+      paintPicker.append(btn)
+    }
   }
 }
 
@@ -199,19 +239,9 @@ function renderSettings() {
 
   settingsPanel.innerHTML = ''
   settingsPanel.append(
-    makeGroup<ControlMode>(
-      'Controls',
-      'Steering input on mobile',
-      [
-        { value: 'touch', label: 'Touch Buttons' },
-        { value: 'tilt', label: 'Tilt (Gyro)' }
-      ],
-      s.controls,
-      controls => updateSettings({ controls })
-    ),
     makeGroup<GraphicsQuality>(
       'Graphics Quality',
-      'Resolution & draw distance for mobile FPS',
+      'Resolution & draw distance for Android APK',
       [
         { value: 'low', label: 'Low' },
         { value: 'medium', label: 'Medium' },
@@ -220,18 +250,38 @@ function renderSettings() {
       s.graphics,
       graphics => updateSettings({ graphics })
     ),
-    makeGroup<AudioVolume>(
-      'Audio Volume',
-      'Engine & ambient sound level',
+    makeGroup<ControlMode>(
+      'Steering Controls',
+      'Choose steering input style',
       [
-        { value: 0, label: 'Mute' },
-        { value: 50, label: '50%' },
-        { value: 100, label: '100%' }
+        { value: 'touch', label: 'Touch Buttons' },
+        { value: 'tilt', label: 'Tilt' },
+        { value: 'wheel', label: 'Steering Wheel' }
       ],
-      s.volume,
-      volume => updateSettings({ volume })
+      s.controls,
+      controls => updateSettings({ controls })
     )
   )
+
+  const volCard = document.createElement('div')
+  volCard.className = 'setting-card'
+  volCard.innerHTML = `
+    <div class="setting-head"><b>Sound Volume</b><span>Engine &amp; ambient audio (${s.volume}%)</span></div>
+    <div class="vol-slider-row">
+      <input id="settings-volume-slider" type="range" min="0" max="100" step="5" value="${s.volume}" aria-label="Sound Volume" />
+      <b id="settings-volume-val">${s.volume}%</b>
+    </div>
+  `
+  const slider = volCard.querySelector<HTMLInputElement>('#settings-volume-slider')!
+  const valEl = volCard.querySelector<HTMLElement>('#settings-volume-val')!
+  const headSub = volCard.querySelector<HTMLElement>('.setting-head span')!
+  slider.addEventListener('input', () => {
+    const v = Number(slider.value)
+    valEl.textContent = `${v}%`
+    headSub.textContent = `Engine & ambient audio (${v}%)`
+    updateSettings({ volume: v })
+  })
+  settingsPanel.append(volCard)
 }
 
 export function renderPickers() {
@@ -239,10 +289,10 @@ export function renderPickers() {
   const activeMode = getSelectedModeId()
   const activeCar = getSelectedCarId()
   const progress = getProgress()
+  const lvl = 1 + Math.floor(progress.coins / 500)
 
-  if (coinsBadge) {
-    coinsBadge.textContent = `${progress.coins.toLocaleString('en-US')} COINS`
-  }
+  if (levelBadge) levelBadge.textContent = `LVL ${lvl}`
+  if (coinsBadge) coinsBadge.textContent = `${progress.coins.toLocaleString('en-US')} COINS`
 
   renderGarageHero()
 
@@ -338,18 +388,11 @@ renderPickers()
 
 export function showMap(station: number, audio: ReturnType<typeof sound>, initialStep: MenuStep = 'home') {
   renderPickers()
-  setTab(activeTab)
+  setMenuTab(initialStep === 'home' ? 'home' : activeTab === 'home' ? 'modes' : activeTab)
   north.disabled = true
-
-  let step: MenuStep = initialStep
-  const syncStep = () => {
-    const isHome = step === 'home'
-    homeScreen.hidden = !isHome
-    forzaMenu.hidden = isHome
-    document.body.classList.toggle('home-mode', isHome)
-    document.body.classList.toggle('mapping', !isHome)
-  }
-  syncStep()
+  forzaMenu.hidden = false
+  if (settingsModal) settingsModal.hidden = true
+  document.body.classList.add('mapping')
 
   return new Promise<MapChoice>(resolve => {
     const events = new AbortController()
@@ -358,31 +401,12 @@ export function showMap(station: number, audio: ReturnType<typeof sound>, initia
     function close(choice: MapChoice) {
       document.querySelector<HTMLDialogElement>('#rankings[open]')?.close()
       events.abort()
-      homeScreen.hidden = true
       forzaMenu.hidden = true
+      if (settingsModal) settingsModal.hidden = true
       north.disabled = false
-      document.body.classList.remove('home-mode', 'mapping')
+      document.body.classList.remove('mapping', 'garage-zoom')
       resolve(choice)
     }
-
-    homeEnter.addEventListener(
-      'click',
-      () => {
-        audio.unlock()
-        step = 'menu'
-        syncStep()
-      },
-      options
-    )
-
-    backHomeBtn.addEventListener(
-      'click',
-      () => {
-        step = 'home'
-        syncStep()
-      },
-      options
-    )
 
     play.addEventListener(
       'click',
@@ -403,21 +427,14 @@ export function showMap(station: number, audio: ReturnType<typeof sound>, initia
       'keydown',
       e => {
         if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
-        if (e.code === 'Enter') {
+        if (e.code === 'Escape' && settingsModal && !settingsModal.hidden) {
           e.preventDefault()
-          if (step === 'home') {
-            audio.unlock()
-            step = 'menu'
-            syncStep()
-          } else {
-            play.click()
-          }
+          settingsModal.hidden = true
           return
         }
-        if (e.code === 'Escape' && step === 'menu') {
+        if (e.code === 'Enter') {
           e.preventDefault()
-          step = 'home'
-          syncStep()
+          play.click()
         }
       },
       options

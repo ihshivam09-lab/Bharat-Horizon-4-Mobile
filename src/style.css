@@ -1569,99 +1569,7 @@ body:not(.driving) #lap-hud, .clean #lap-hud, #rankings [hidden] { display: none
   font-weight: 800;
 }
 
-/* ===== Forza Horizon-Style Two-Step Flow (Clean Home Screen -> Tabbed Menu) ===== */
-#home-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: max(16px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(6, 12, 18, 0.55) 0%, transparent 32%, transparent 66%, rgba(6, 12, 18, 0.72) 100%);
-}
-#home-screen[hidden] {
-  display: none !important;
-}
-.home-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-}
-.home-brand .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: clamp(22px, 3.6vw, 38px);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
-}
-.home-brand .brand i {
-  display: inline-block;
-  width: 14px;
-  height: 28px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #ff9933 0% 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
-}
-.home-brand .brand b {
-  color: #ffbd38;
-}
-.home-sub {
-  margin-top: 2px;
-  font-size: clamp(10px, 1.4vw, 13px);
-  font-weight: 700;
-  letter-spacing: 0.24em;
-  color: rgba(255, 255, 255, 0.82);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
-}
-.home-bottom {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-#home-enter {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 28px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 224, 140, 0.85);
-  background: linear-gradient(135deg, #ffbd38 0%, #ff8a1f 100%);
-  color: #101920;
-  font: 800 clamp(13px, 1.8vw, 16px)/1 system-ui, sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 10px 30px rgba(255, 168, 38, 0.42), 0 0 0 4px rgba(255, 189, 56, 0.18);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-#home-enter svg {
-  width: 18px;
-  height: 18px;
-}
-#home-enter:active {
-  transform: scale(0.97);
-}
-
-/* Keep Sound Toggle accessible on Home Screen top-right */
-body.home-mode #sound {
-  display: grid !important;
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(16px, env(safe-area-inset-right));
-  z-index: 35;
-}
-body.mapping #sound {
-  display: none !important;
-}
-
-/* ===== Forza Tabbed Menu Overlay ===== */
+/* ===== Forza Horizon-Style 3D Showroom Main Menu ===== */
 #forza-menu {
   position: fixed;
   inset: 0;
@@ -1670,153 +1578,209 @@ body.mapping #sound {
   flex-direction: column;
   justify-content: space-between;
   padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  background: linear-gradient(180deg, rgba(8, 14, 20, 0.82) 0%, rgba(10, 17, 24, 0.62) 48%, rgba(8, 14, 20, 0.88) 100%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
   color: #f5fafb;
+  background: linear-gradient(180deg, rgba(6, 12, 18, 0.56) 0%, transparent 24%, transparent 74%, rgba(6, 12, 18, 0.72) 100%);
   overflow: hidden;
 }
 #forza-menu[hidden] {
   display: none !important;
 }
-
-.forza-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  flex-shrink: 0;
-}
-.forza-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f5fafb;
-  font: 700 12px/1 system-ui, sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.forza-back-btn svg {
-  width: 15px;
-  height: 15px;
-}
-.forza-tabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.forza-tabs::-webkit-scrollbar {
-  display: none;
-}
-.forza-tab {
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.72);
-  font: 800 12px/1 system-ui, sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-.forza-tab.selected {
-  background: #ffbd38;
-  color: #101920;
-  box-shadow: 0 4px 16px rgba(255, 189, 56, 0.35);
-}
-
-.forza-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 8px 0;
-  overflow: hidden;
-}
-.forza-panel {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 10px;
-  min-height: 0;
-}
-.forza-panel[hidden] {
+body.mapping #sound {
   display: none !important;
 }
 
-/* Tab 1: Garage */
-.garage-hero {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr auto;
+/* 1. Top Bar */
+.fh-topbar {
+  pointer-events: auto;
+  display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(16, 28, 36, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.fh-title .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 clamp(17px, 2.5vw, 24px)/1 system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
+}
+.fh-title .brand i {
+  display: inline-block;
+  width: 11px;
+  height: 22px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ff9933 0% 33.3%, #ffffff 33.3% 66.6%, #138808 66.6% 100%);
+}
+.fh-title .brand b {
+  color: #ffbd38;
+}
+.fh-sub {
+  display: block;
+  margin-top: 2px;
+  font: 700 9.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.75);
+}
+.fh-status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fh-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(12, 20, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+}
+.fh-level {
+  color: #7ee8fa;
+  border-color: rgba(126, 232, 250, 0.35);
+}
+.fh-gear-btn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 20, 28, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f5fafb;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.15s ease;
+}
+.fh-gear-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.fh-gear-btn:active {
+  transform: rotate(45deg) scale(0.95);
+}
+
+/* Stage & Panels */
+.fh-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  padding: 6px 0;
+}
+.fh-panel {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.fh-panel[hidden] {
+  display: none !important;
+}
+
+/* Home Tab: Uncluttered 3D Showroom */
+.fh-home-panel {
+  justify-content: center;
+  align-items: flex-end;
+}
+.fh-drag-hint {
+  margin-bottom: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 18, 26, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font: 700 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Garage Tab: Sleek Side Panel + Paint Picker */
+.fh-garage-panel {
+  justify-content: flex-start;
+}
+.garage-side {
+  pointer-events: auto;
+  width: min(356px, 52vw);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(10, 18, 26, 0.78);
+  border: 1px solid rgba(255, 189, 56, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+}
+.garage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .garage-class {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 4px;
-  background: rgba(255, 189, 56, 0.2);
-  border: 1px solid rgba(255, 189, 56, 0.55);
+  background: rgba(255, 189, 56, 0.18);
+  border: 1px solid rgba(255, 189, 56, 0.5);
   color: #ffbd38;
-  font: 800 10px/1 system-ui, sans-serif;
-  letter-spacing: 0.1em;
+  font: 800 9.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
 }
-.garage-info h2 {
-  margin: 4px 0 2px;
-  font: 800 clamp(16px, 2.3vw, 24px)/1.1 system-ui, sans-serif;
+.garage-head h2 {
+  margin: 3px 0 0;
+  font: 800 clamp(14px, 2vw, 18px)/1.1 system-ui, sans-serif;
   color: #fff;
 }
-.garage-info p {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.75);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.garage-arrows {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.garage-arrow {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: 700 18px/1 system-ui, sans-serif;
+  cursor: pointer;
 }
 .garage-stats {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 .stat-row {
   display: grid;
-  grid-template-columns: 58px 1fr 34px;
+  grid-template-columns: 62px 1fr 30px;
   align-items: center;
-  gap: 8px;
-  font: 700 11px/1 system-ui, sans-serif;
+  gap: 7px;
+  font: 700 10px/1 system-ui, sans-serif;
 }
 .stat-row span {
   color: rgba(255, 255, 255, 0.7);
   text-transform: uppercase;
-  font-size: 10px;
 }
 .stat-row b {
   text-align: right;
   color: #ffbd38;
 }
 .stat-track {
-  height: 6px;
+  height: 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
@@ -1827,73 +1791,87 @@ body.mapping #sound {
   border-radius: 999px;
   background: linear-gradient(90deg, #ff9933, #ffbd38);
 }
-.garage-arrows {
+
+.paint-section {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+}
+.paint-label {
+  font: 800 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.7);
+}
+.paint-swatches {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
-.garage-arrow {
-  width: 36px;
-  height: 36px;
+.paint-dot {
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  font: 700 20px/1 system-ui, sans-serif;
+  border: 2px solid rgba(255, 255, 255, 0.35);
   cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s ease, border-color 0.12s ease;
 }
+.paint-dot.selected {
+  border-color: #ffbd38;
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px rgba(255, 189, 56, 0.35);
+}
+
 #forza-menu #car-picker {
   display: flex !important;
   align-items: stretch;
-  gap: 10px;
+  gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
-  min-height: 122px;
-  padding: 2px 2px 8px;
+  min-height: 92px;
+  padding: 2px 1px 6px;
   scrollbar-width: thin;
 }
 #forza-menu #car-picker::-webkit-scrollbar {
-  height: 5px;
+  height: 4px;
 }
 #forza-menu #car-picker::-webkit-scrollbar-thumb {
   background: rgba(255, 189, 56, 0.7);
   border-radius: 999px;
 }
 #forza-menu .car-card {
-  flex: 0 0 164px;
+  flex: 0 0 132px;
   height: auto !important;
-  min-height: 108px !important;
+  min-height: 82px !important;
   display: flex;
   flex-direction: column;
   padding: 0 !important;
-  border-radius: 10px;
+  border-radius: 9px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(16, 28, 36, 0.82);
+  background: rgba(16, 28, 36, 0.86);
   color: #fff;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.14s ease;
 }
 #forza-menu .car-card.selected {
   border-color: #ffbd38;
-  box-shadow: 0 0 0 2px rgba(255, 189, 56, 0.28);
+  box-shadow: 0 0 0 2px rgba(255, 189, 56, 0.25);
 }
 #forza-menu .car-thumb {
   width: 100%;
-  height: 56px;
+  height: 44px;
   object-fit: cover;
   background: #0d161d;
   flex-shrink: 0;
 }
 #forza-menu .car-info {
-  padding: 7px 9px 8px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  padding: 5px 7px;
 }
 #forza-menu .car-name {
-  font: 700 11.5px/1.25 system-ui, sans-serif;
+  font: 700 10.5px/1.2 system-ui, sans-serif;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1901,28 +1879,38 @@ body.mapping #sound {
 #forza-menu .car-meta {
   display: flex;
   justify-content: space-between;
-  margin-top: 4px;
-  font-size: 10px;
+  margin-top: 2px;
+  font-size: 9px;
   color: rgba(255, 255, 255, 0.72);
 }
 #forza-menu .car-meta b {
   color: #ffbd38;
 }
 
-/* Tab 2: World (Maps) */
+/* Maps & Modes Overlay Panels */
+.fh-overlay-panel {
+  pointer-events: auto;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(10, 18, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  justify-content: center;
+}
 #forza-menu #map-picker {
   display: grid !important;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   width: 100%;
-  height: 210px !important;
-  max-height: calc(100vh - 150px);
+  height: 205px !important;
+  max-height: calc(100vh - 140px);
 }
 .world-card {
   position: relative;
   height: 100% !important;
-  min-height: 170px !important;
-  border-radius: 14px;
+  min-height: 160px !important;
+  border-radius: 12px;
   overflow: hidden;
   border: 2px solid rgba(255, 255, 255, 0.18);
   background: #0d1820;
@@ -1930,11 +1918,10 @@ body.mapping #sound {
   text-align: left;
   cursor: pointer;
   color: #fff;
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 .world-card.selected {
   border-color: #ffbd38;
-  box-shadow: 0 8px 26px rgba(255, 189, 56, 0.25);
+  box-shadow: 0 8px 24px rgba(255, 189, 56, 0.25);
 }
 .world-thumb {
   position: absolute;
@@ -1972,7 +1959,7 @@ body.mapping #sound {
 }
 .world-overlay h3 {
   margin: 0 0 3px;
-  font: 800 17px/1.15 system-ui, sans-serif;
+  font: 800 16px/1.15 system-ui, sans-serif;
 }
 .world-sub {
   font: 700 11px/1.2 system-ui, sans-serif;
@@ -1986,32 +1973,31 @@ body.mapping #sound {
   line-height: 1.3;
 }
 
-/* Tab 3: Events (5 Game Modes) */
 #forza-menu #mode-picker {
   display: grid;
-  grid-template-columns: repeat(5, minmax(140px, 1fr));
+  grid-template-columns: repeat(5, minmax(136px, 1fr));
   gap: 10px;
+  width: 100%;
   overflow-x: auto;
-  padding: 4px 2px;
+  padding: 2px;
 }
 .event-tile {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 150px;
+  min-height: 144px;
   padding: 12px;
   border-radius: 12px;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(16, 28, 36, 0.8);
+  background: rgba(16, 28, 36, 0.84);
   color: #f5fafb;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
 }
 .event-tile.selected {
   border-color: #ffbd38;
-  background: rgba(255, 189, 56, 0.14);
-  box-shadow: 0 6px 20px rgba(255, 189, 56, 0.22);
+  background: rgba(255, 189, 56, 0.15);
+  box-shadow: 0 6px 20px rgba(255, 189, 56, 0.24);
 }
 .event-top {
   display: flex;
@@ -2023,7 +2009,6 @@ body.mapping #sound {
   font: 700 10px/1.2 system-ui, sans-serif;
   color: #ffbd38;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .event-check {
   font-weight: 800;
@@ -2031,35 +2016,156 @@ body.mapping #sound {
 }
 .event-tile b {
   margin: 8px 0 4px;
-  font: 800 13px/1.2 system-ui, sans-serif;
-  letter-spacing: 0.03em;
+  font: 800 12.5px/1.2 system-ui, sans-serif;
 }
 .event-tile p {
   margin: 0;
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.3;
   color: rgba(255, 255, 255, 0.74);
 }
 
-/* Tab 4: Settings */
+/* 2. Bottom Navigation Bar + 3. Primary DRIVE Button */
+.fh-bottombar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.fh-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 18, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.forza-tab {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font: 800 12px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.forza-tab.selected {
+  background: #ffbd38;
+  color: #101920;
+  box-shadow: 0 4px 14px rgba(255, 189, 56, 0.35);
+}
+.fh-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fh-icon-btn {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 20, 28, 0.78);
+  color: #f5fafb;
+  cursor: pointer;
+}
+.fh-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.fh-drive-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 224, 140, 0.9);
+  background: linear-gradient(135deg, #ffbd38 0%, #ff8019 100%);
+  color: #101920;
+  font: 900 14px/1 system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(255, 152, 30, 0.45), 0 0 0 3px rgba(255, 189, 56, 0.2);
+}
+.fh-drive-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Settings Modal */
+#settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 12, 18, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#settings-modal[hidden] {
+  display: none !important;
+}
+.settings-modal-card {
+  width: min(680px, 92vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(12, 22, 30, 0.94);
+  border: 1px solid rgba(255, 189, 56, 0.35);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.settings-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.settings-modal-head h2 {
+  margin: 4px 0 0;
+  font: 800 20px/1.1 system-ui, sans-serif;
+}
+.settings-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 .setting-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
+  gap: 10px;
+  padding: 12px;
   border-radius: 12px;
-  background: rgba(16, 28, 36, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .setting-head b {
   display: block;
-  font: 800 14px/1.2 system-ui, sans-serif;
+  font: 800 13px/1.2 system-ui, sans-serif;
   margin-bottom: 3px;
 }
 .setting-head span {
@@ -2073,13 +2179,13 @@ body.mapping #sound {
 }
 .setting-pill {
   flex: 1;
-  min-width: 68px;
-  padding: 9px 10px;
+  min-width: 64px;
+  padding: 8px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  font: 700 11.5px/1 system-ui, sans-serif;
+  font: 700 11px/1 system-ui, sans-serif;
   cursor: pointer;
 }
 .setting-pill.selected {
@@ -2087,56 +2193,27 @@ body.mapping #sound {
   border-color: #ffbd38;
   color: #101920;
 }
-
-/* Footer Action Bar */
-.forza-footer {
+.vol-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vol-slider-row input[type='range'] {
+  flex: 1;
+  accent-color: #ffbd38;
+}
+.vol-slider-row b {
+  font: 800 12px/1 system-ui, sans-serif;
+  color: #ffbd38;
+  min-width: 36px;
+  text-align: right;
+}
+.settings-modal-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  flex-shrink: 0;
-}
-.forza-footer-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-#forza-menu #scores {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.09);
-  color: #fff;
-  font: 700 12px/1 system-ui, sans-serif;
-  cursor: pointer;
-}
-#forza-menu #scores svg {
-  width: 15px;
-  height: 15px;
-}
-#forza-menu #play {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px 22px;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 224, 140, 0.85);
-  background: linear-gradient(135deg, #ffbd38 0%, #ff8a1f 100%);
-  color: #101920;
-  font: 800 13px/1 system-ui, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 6px 22px rgba(255, 168, 38, 0.4);
-}
-#forza-menu #play svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* Pause Overlay */
@@ -2187,24 +2264,55 @@ body.mapping #sound {
   font-weight: 800;
 }
 
-/* Hide steering buttons when Tilt (Gyro) controls are active */
-body.tilt-controls .steer-cluster {
+/* Steering Modes (Touch Buttons / Tilt / Steering Wheel) */
+.wheel-cluster {
+  display: none;
+  pointer-events: auto;
+}
+body.tilt-controls .steer-cluster,
+body.wheel-controls .steer-cluster {
   display: none !important;
+}
+body.wheel-controls .wheel-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#steering-wheel {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(10, 18, 26, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  color: #f5fafb;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  transition: transform 0.05s linear;
+}
+#steering-wheel svg {
+  width: 92px;
+  height: 92px;
+  pointer-events: none;
 }
 
 @media (max-height: 440px) {
-  .garage-hero {
-    padding: 7px 12px;
-    gap: 10px;
-  }
-  #forza-menu .car-thumb {
-    height: 48px;
+  .garage-side {
+    padding: 9px 11px;
+    gap: 6px;
   }
   .event-tile {
-    min-height: 120px;
+    min-height: 118px;
     padding: 10px;
   }
-  .setting-card {
-    padding: 10px;
+  .forza-tab {
+    padding: 8px 13px;
+    font-size: 11px;
+  }
+  .fh-drive-btn {
+    padding: 10px 22px;
+    font-size: 13px;
   }
 }
+

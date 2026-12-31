@@ -76,93 +76,113 @@
       </g>
       <text id="rpm" y="94">RPM × 1000</text>
     </svg>
-    <div id="home-screen" hidden>
-      <div class="home-top">
-        <div class="home-brand">
+    <div id="forza-menu" role="dialog" aria-modal="false" aria-label="Bharat Horizon Menu" hidden>
+      <!-- 1. Top Bar -->
+      <div class="fh-topbar">
+        <div class="fh-title">
           <div class="brand"><i></i><span>Bharat <b>Horizon</b></span></div>
-          <div class="home-sub">THE BEAUTY OF BHARAT</div>
+          <span class="fh-sub">THE BEAUTY OF BHARAT</span>
+        </div>
+        <div class="fh-status-group">
+          <div id="level-badge" class="fh-pill fh-level" aria-label="Player Level">LVL 1</div>
+          <div id="coins-badge" class="coins-pill fh-pill" aria-label="In-Game Cash">0 COINS</div>
+          <button id="open-settings" type="button" class="fh-gear-btn" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>
+            </svg>
+          </button>
         </div>
       </div>
-      <div class="home-bottom">
-        <button id="home-enter" type="button">
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.87l12 7a1 1 0 0 1 0 1.74l-12 7A1 1 0 0 1 4 17Z"/></svg>
-          ENTER MENU / PLAY
-        </button>
-      </div>
-    </div>
 
-    <div id="forza-menu" role="dialog" aria-modal="true" aria-label="Bharat Horizon Menu" hidden>
-      <div class="forza-topbar">
-        <button id="menu-back-home" type="button" class="forza-back-btn" aria-label="Back to Title">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          <span>Title</span>
-        </button>
-        <nav class="forza-tabs" role="tablist" aria-label="Menu Sections">
-          <button type="button" class="forza-tab selected" role="tab" aria-selected="true" data-tab="garage">GARAGE</button>
-          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="world">WORLD</button>
-          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="events">EVENTS</button>
-          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="settings">SETTINGS</button>
-        </nav>
-        <div id="coins-badge" class="coins-pill" aria-label="Earned Coins">0 COINS</div>
-      </div>
-
-      <div class="forza-body">
-        <section id="tab-garage" class="forza-panel" role="tabpanel">
-          <div class="garage-hero">
-            <div class="garage-info">
-              <span id="garage-class" class="garage-class">S1 · JDM LEGEND</span>
-              <h2 id="garage-name">Skyline GT-R R34</h2>
-              <p id="garage-desc">Balanced AWD drift machine tuned for tight switchbacks.</p>
-            </div>
-            <div id="garage-stats" class="garage-stats"></div>
-            <div class="garage-arrows">
-              <button id="garage-prev" type="button" class="garage-arrow" aria-label="Previous Car">‹</button>
-              <button id="garage-next" type="button" class="garage-arrow" aria-label="Next Car">›</button>
-            </div>
-          </div>
-          <div id="car-picker" role="radiogroup" aria-label="Select Car"></div>
+      <!-- 4. Interactive Sub-Menus -->
+      <div class="fh-stage">
+        <!-- Home Tab: Uncluttered 3D Showroom -->
+        <section id="tab-home" class="fh-panel fh-home-panel" role="tabpanel">
+          <div class="fh-drag-hint">Drag to rotate 360°</div>
         </section>
 
-        <section id="tab-world" class="forza-panel" role="tabpanel" hidden>
+        <!-- Garage Tab: Sleek Side Panel + Paint Picker -->
+        <section id="tab-garage" class="fh-panel fh-garage-panel" role="tabpanel" hidden>
+          <div class="garage-side">
+            <div class="garage-head">
+              <div>
+                <span id="garage-class" class="garage-class">S1 · JDM LEGEND</span>
+                <h2 id="garage-name">Skyline GT-R R34</h2>
+              </div>
+              <div class="garage-arrows">
+                <button id="garage-prev" type="button" class="garage-arrow" aria-label="Previous Car">‹</button>
+                <button id="garage-next" type="button" class="garage-arrow" aria-label="Next Car">›</button>
+              </div>
+            </div>
+            <div id="garage-stats" class="garage-stats"></div>
+            <div class="paint-section">
+              <span class="paint-label">PAINT</span>
+              <div id="paint-picker" class="paint-swatches" role="radiogroup" aria-label="Car Paint Color"></div>
+            </div>
+            <div id="car-picker" role="radiogroup" aria-label="Select Car"></div>
+          </div>
+        </section>
+
+        <!-- Maps Tab -->
+        <section id="tab-maps" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
           <div id="map-picker" role="radiogroup" aria-label="Select Map"></div>
         </section>
 
-        <section id="tab-events" class="forza-panel" role="tabpanel" hidden>
+        <!-- Modes Tab -->
+        <section id="tab-modes" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
           <div id="mode-picker" role="radiogroup" aria-label="Select Game Mode"></div>
-        </section>
-
-        <section id="tab-settings" class="forza-panel" role="tabpanel" hidden>
-          <div id="settings-panel" class="settings-grid"></div>
         </section>
       </div>
 
-      <div class="forza-footer">
-        <div class="forza-footer-left">
-          <button id="scores" type="button" aria-haspopup="dialog">
+      <!-- 2. Bottom Navigation Bar + 3. Primary DRIVE Button -->
+      <div class="fh-bottombar">
+        <nav class="fh-tabs" role="tablist" aria-label="Main Menu Navigation">
+          <button type="button" class="forza-tab selected" role="tab" aria-selected="true" data-tab="home">Home</button>
+          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="garage">Garage</button>
+          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="maps">Maps</button>
+          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="modes">Modes</button>
+        </nav>
+
+        <div class="fh-actions">
+          <button id="scores" type="button" class="fh-icon-btn" aria-haspopup="dialog" aria-label="Leaderboard" title="Leaderboard">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2V7Q2 12 7 12M18 5H22V7Q22 12 17 12M12 15V20M7 21H17"/>
             </svg>
-            Leaderboard
           </button>
-          <div class="social-box">
-            <div class="dev-credit">Developer : SHIVAM RAJ</div>
-            <div class="social-links">
-              <a id="github" class="social-btn" href="https://github.com/ihshivam09-lab" target="_blank" rel="noopener noreferrer" aria-label="GitHub Profile" title="GitHub: ihshivam09-lab">
-                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-              </a>
-              <a id="instagram" class="social-btn" href="https://www.instagram.com/_ih_shivam_09/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram: @_ih_shivam_09">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
-              </a>
-              <a id="telegram" class="social-btn" href="https://t.me/ihshivam09" target="_blank" rel="noopener noreferrer" aria-label="Telegram Channel" title="Telegram: @ihshivam09">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6c-.3-.3-.8-.3-1.3-.1L2.4 10.6c-.7.3-.7 1.2 0 1.5l4.6 1.6 1.8 5.6c.2.6.9.8 1.4.4l2.6-2.2 4.9 3.6c.5.4 1.3.1 1.4-.6l3-15.4c.1-.5 0-1-.2-1.5Zm-4.1 3.7-8.4 7.5-.3 3.2-1.4-4.2 10.1-6.5Z"/></svg>
-              </a>
-            </div>
+          <button id="play" type="button" class="fh-drive-btn" aria-keyshortcuts="Enter">
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.87l12 7a1 1 0 0 1 0 1.74l-12 7A1 1 0 0 1 4 17Z"/></svg>
+            DRIVE
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" role="dialog" aria-modal="true" aria-label="Settings" hidden>
+      <div class="settings-modal-card">
+        <div class="settings-modal-head">
+          <div>
+            <span class="mode-summary-kicker">BHARAT HORIZON</span>
+            <h2>SETTINGS</h2>
+          </div>
+          <button id="settings-close" type="button" class="settings-close-btn" aria-label="Close Settings">✕</button>
+        </div>
+        <div id="settings-panel" class="settings-grid"></div>
+        <div class="settings-modal-foot">
+          <div class="dev-credit">Developer : SHIVAM RAJ</div>
+          <div class="social-links">
+            <a id="github" class="social-btn" href="https://github.com/ihshivam09-lab" target="_blank" rel="noopener noreferrer" aria-label="GitHub Profile" title="GitHub: ihshivam09-lab">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            </a>
+            <a id="instagram" class="social-btn" href="https://www.instagram.com/_ih_shivam_09/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram: @_ih_shivam_09">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a id="telegram" class="social-btn" href="https://t.me/ihshivam09" target="_blank" rel="noopener noreferrer" aria-label="Telegram Channel" title="Telegram: @ihshivam09">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 3.6c-.3-.3-.8-.3-1.3-.1L2.4 10.6c-.7.3-.7 1.2 0 1.5l4.6 1.6 1.8 5.6c.2.6.9.8 1.4.4l2.6-2.2 4.9 3.6c.5.4 1.3.1 1.4-.6l3-15.4c.1-.5 0-1-.2-1.5Zm-4.1 3.7-8.4 7.5-.3 3.2-1.4-4.2 10.1-6.5Z"/></svg>
+            </a>
           </div>
         </div>
-        <button id="play" type="button" aria-keyshortcuts="Enter">
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 3a1 1 0 0 1 1.5-.87l12 7a1 1 0 0 1 0 1.74l-12 7A1 1 0 0 1 4 17Z"/></svg>
-          DRIVE / START EVENT
-        </button>
       </div>
     </div>
     <div id="car-preview-modal" role="dialog" aria-modal="true" aria-label="Car Preview" hidden>
@@ -322,6 +342,16 @@
         <button class="touch-circle" data-key="ArrowRight" aria-label="Steer right">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
+      </div>
+      <div class="wheel-cluster">
+        <div id="steering-wheel" role="slider" aria-label="Steering Wheel" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+          <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true">
+            <circle cx="50" cy="50" r="40" />
+            <circle cx="50" cy="50" r="10" fill="currentColor" stroke="none" />
+            <path d="M12 50h28M60 50h28M50 60v30" stroke-linecap="round" />
+            <path d="M44 10h12" stroke="#ffbd38" stroke-width="8" stroke-linecap="round" />
+          </svg>
+        </div>
       </div>
       <div class="pedal-cluster">
         <button class="touch-drift" data-key="Space" aria-label="Handbrake / Drift">DRIFT</button>

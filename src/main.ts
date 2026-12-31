@@ -2,7 +2,7 @@ import { showMap, type MapChoice, type MenuStep } from './mapMenu.ts'
 import { buildWorld, worldRenderer } from './world.ts'
 import { CARS, getSelectedCarId, type CarId } from './cars.ts'
 import { createSundarbansModes, getSelectedModeId, type GameModeId } from './gameModes.ts'
-import { getSettings } from './settings.ts'
+import { getSelectedPaint, getSettings } from './settings.ts'
 import { installTerrainOcclusion } from './visibility.ts'
 import { renderScale } from './resolution.ts'
 import { glassSpray } from './spray.ts'
@@ -28,7 +28,7 @@ import { readout, updateInstruments } from './instruments.ts'
 import { drive, spawn, step } from './driving.ts'
 import { circuit, driftAngle, Lap, maxTicks } from './competition.ts'
 import { lapTime, reportLap, resetLaps } from './leaderboard.ts'
-import { driveKeys, drivingInput } from './input.ts'
+import { driveKeys, drivingInput, setWheelSteer } from './input.ts'
 import { forestDust, gravelDust } from './dust.ts'
 import { recordLap, replays } from './replay.ts'
 import type { sound } from './sound.ts'
@@ -74,6 +74,36 @@ let activeVehicle = vehicle
 let activeShadow = carShadow(activeVehicle.car, sunDirection)
 const vehicleCache = new Map<CarId, typeof vehicle>([[getSelectedCarId(), vehicle]])
 let swappingCar = false
+const originalPaintColors = new WeakMap<T.Material, T.Color>()
+
+function applyCarPaint(root: T.Object3D, hex: string) {
+  root.traverse(node => {
+    if (!(node instanceof T.Mesh) || !node.material) return
+    const name = (node.name || '').toLowerCase()
+    if (/wheel|tire|tyre|rim|glass|window|windshield|light|lamp|brake|caliper|mirror|interior|seat|driver|exhaust|plate/.test(name)) {
+      return
+    }
+    const mats = Array.isArray(node.material) ? node.material : [node.material]
+    for (const mat of mats) {
+      if (!('color' in mat) || !(mat.color instanceof T.Color)) continue
+      const mName = (mat.name || '').toLowerCase()
+      if (/wheel|tire|tyre|rim|glass|window|light|brake|rubber|chrome|black|interior|driver/.test(mName)) {
+        continue
+      }
+      if ('transparent' in mat && mat.transparent && 'opacity' in mat && (mat.opacity as number) < 0.9) continue
+      if (!originalPaintColors.has(mat)) {
+        originalPaintColors.set(mat, mat.color.clone())
+      }
+      const orig = originalPaintColors.get(mat)!
+      if (hex) {
+        mat.color.set(hex)
+      } else {
+        mat.color.copy(orig)
+      }
+    }
+  })
+}
+applyCarPaint(activeVehicle.car, getSelectedPaint())
 
 async function swapVehicle(carId: CarId) {
   if (swappingCar) return
@@ -92,6 +122,7 @@ async function swapVehicle(carId: CarId) {
       scene.add(next.car)
       vehicleCache.set(carId, next)
     }
+    applyCarPaint(next.car, getSelectedPaint())
     if (next === activeVehicle) return
     const wasVisible = activeVehicle.car.visible
     activeVehicle.car.visible = false
@@ -106,6 +137,17 @@ async function swapVehicle(carId: CarId) {
 window.addEventListener('bh-car-changed', e => {
   void swapVehicle((e as CustomEvent<CarId>).detail)
 })
+window.addEventListener('bh-paint-changed', e => {
+  applyCarPaint(activeVehicle.car, (e as CustomEvent<string>).detail)
+})
+
+let targetZoom = 0
+let currentZoom = 0
+let orbitPauseTimer = 0
+window.addEventListener('bh-tab-changed', e => {
+  const tab = (e as CustomEvent<string>).detail
+  targetZoom = tab === 'garage' ? 1 : 0
+})
 
 let paused = false
 const pauseOverlay = document.querySelector<HTMLElement>('#pause-overlay')
@@ -113,6 +155,7 @@ const pauseOverlay = document.querySelector<HTMLElement>('#pause-overlay')
 function applyGraphicsAndControls() {
   const s = getSettings()
   document.body.classList.toggle('tilt-controls', s.controls === 'tilt')
+  document.body.classList.toggle('wheel-controls', s.controls === 'wheel')
   if (isMobile) {
     camera.far = s.graphics === 'low' ? 4200 : s.graphics === 'high' ? 9000 : 6600
   } else {
@@ -534,24 +577,74 @@ function handleKey(e: KeyboardEvent) {
 }
 const touch = matchMedia('(any-pointer: coarse)')
 const pointer = new T.Vector2()
+let dragActive = false
+let lastDragX = 0
+let lastDragY = 0
 canvas.addEventListener('pointerdown', (e) => {
   pointer.set(e.clientX, e.clientY)
+  lastDragX = e.clientX
+  lastDragY = e.clientY
+  dragActive = true
   canvas.setPointerCapture(e.pointerId)
 })
 canvas.addEventListener('pointermove', (e) => {
-  if (mode === 'map' || mode === 'drive' || !e.buttons) return
-  heading += e.movementX * 0.004
-  const dy = e.movementY * 0.004
+  if (!dragActive || mode === 'drive') return
+  const dx = e.clientX - lastDragX
+  const dy = e.clientY - lastDragY
+  lastDragX = e.clientX
+  lastDragY = e.clientY
+  if (mode === 'map') orbitPauseTimer = 2.0
+  heading += dx * 0.006
   pitch =
-    mode === 'route' || replay ? T.MathUtils.clamp(pitch - dy, -0.1, 1.1) : T.MathUtils.clamp(pitch - dy, -1.35, 1.35)
+    mode === 'map' || mode === 'route' || replay
+      ? T.MathUtils.clamp(pitch - dy * 0.005, -0.08, 0.75)
+      : T.MathUtils.clamp(pitch - dy * 0.005, -1.35, 1.35)
 })
 canvas.addEventListener('dblclick', () => {
   if (mode === 'route' || replay) heading = pitch = 0
 })
 canvas.addEventListener('pointerup', (e) => {
+  dragActive = false
   if (pointer.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 5) return
   if ((mode === 'drive' || replay) && e.pointerType === 'touch') document.body.classList.toggle('clean')
 })
+canvas.addEventListener('pointercancel', () => {
+  dragActive = false
+})
+
+const wheelEl = document.querySelector<HTMLElement>('#steering-wheel')
+if (wheelEl) {
+  let wheelActive = false
+  const updateWheel = (clientX: number, clientY: number) => {
+    const r = wheelEl.getBoundingClientRect()
+    const cx = r.left + r.width / 2
+    const cy = r.top + r.height / 2
+    const ang = Math.atan2(clientX - cx, cy - clientY)
+    const val = T.MathUtils.clamp(ang / 1.15, -1, 1)
+    wheelEl.style.transform = `rotate(${val * 95}deg)`
+    wheelEl.setAttribute('aria-valuenow', val.toFixed(2))
+    setWheelSteer(val)
+  }
+  const resetWheel = () => {
+    wheelActive = false
+    wheelEl.style.transform = 'rotate(0deg)'
+    wheelEl.setAttribute('aria-valuenow', '0')
+    setWheelSteer(0)
+  }
+  wheelEl.addEventListener('pointerdown', e => {
+    e.preventDefault()
+    wheelActive = true
+    wheelEl.setPointerCapture(e.pointerId)
+    audio.unlock()
+    updateWheel(e.clientX, e.clientY)
+  })
+  wheelEl.addEventListener('pointermove', e => {
+    if (wheelActive) updateWheel(e.clientX, e.clientY)
+  })
+  wheelEl.addEventListener('pointerup', resetWheel)
+  wheelEl.addEventListener('pointercancel', resetWheel)
+  wheelEl.addEventListener('lostpointercapture', resetWheel)
+}
 
 function positionCamera() {
   if (activeVehicle.car.visible) {
@@ -563,7 +656,8 @@ function positionCamera() {
     const pedalsVisible = mode === 'drive' && hud && touch.matches
     const inset = pedalsVisible ? (innerHeight <= 540 ? 80 : 112) : 0
     const bottom = Math.min(0.84, 1 - inset / innerHeight, 0.52 + camera.aspect * 0.22)
-    chaseCamera(camera, pose, heading, pitch, bottom, baseFov)
+    const fovNow = mode === 'map' ? baseFov - currentZoom * 6.5 : baseFov
+    chaseCamera(camera, pose, heading, pitch, bottom, fovNow)
   } else {
     // The portrait field of view crops the summit off the right edge.
     // Keep the framing offset separate from the player's drag angle.
@@ -671,7 +765,11 @@ function renderFrame(now: number) {
   const interval = (now - last) / 1000
   const dt = T.MathUtils.clamp(interval, 0, 0.1)
   last = now
-  if (mode === 'map') heading += dt * 0.22
+  currentZoom += (targetZoom - currentZoom) * Math.min(1, dt * 6)
+  if (mode === 'map') {
+    if (orbitPauseTimer > 0) orbitPauseTimer = Math.max(0, orbitPauseTimer - dt)
+    else if (!dragActive) heading += dt * 0.22
+  }
   else if (mode === 'drive' && !paused) simulate(dt)
   else if (replay && playing) showReplay(replayTime + dt)
   else if (playing) s = wrap(s + (dt * 22) / meters)

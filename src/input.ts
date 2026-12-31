@@ -18,6 +18,11 @@ export const driveKeys = new Set([
 ])
 
 let tiltSteer = 0
+let wheelSteerInput = 0
+
+export function setWheelSteer(val: number) {
+  wheelSteerInput = clamp(val, -1, 1)
+}
 
 if (typeof window !== 'undefined') {
   window.addEventListener('deviceorientation', e => {
@@ -39,8 +44,11 @@ export function drivingInput(keys: ReadonlySet<string>, pad?: Gamepad): Input {
   const partial = keys.has('KeyZ')
   const stick = pad?.axes[0] ?? 0
   const padSteer = Math.sign(stick) * clamp((Math.abs(stick) - 0.1) / 0.9, 0, 1)
-  const useTilt = getSettings().controls === 'tilt' && Math.abs(tiltSteer) > 0.01
-  const steer = left || right ? Number(right) - Number(left) : useTilt ? tiltSteer : padSteer
+  const ctrl = getSettings().controls
+  const useTilt = ctrl === 'tilt' && Math.abs(tiltSteer) > 0.01
+  const useWheel = ctrl === 'wheel' && Math.abs(wheelSteerInput) > 0.01
+  const steer =
+    left || right ? Number(right) - Number(left) : useWheel ? wheelSteerInput : useTilt ? tiltSteer : padSteer
   const trigger = pad?.buttons[7]?.value ?? 0
   const brake = pad?.buttons[6]?.value ?? 0
   return {
