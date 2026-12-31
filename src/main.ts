@@ -740,7 +740,7 @@ async function prepareDrive() {
   renderer.setRenderTarget(warmup)
   await Promise.race([
     renderer.compileAsync(scene, camera).catch(() => {}),
-    new Promise<void>(resolve => setTimeout(resolve, 1500))
+    new Promise<void>(resolve => setTimeout(resolve, 800))
   ])
   renderer.render(scene, camera)
   renderer.setRenderTarget(null)

@@ -12,7 +12,7 @@ const PAINT_KEY = 'bharat-horizon-car-paint-v1'
 
 const DEFAULT_SETTINGS: GameSettings = {
   controls: 'touch',
-  graphics: 'medium',
+  graphics: 'high',
   volume: 100
 }
 
@@ -52,7 +52,7 @@ export function getSettings(): GameSettings {
         controls:
           parsed.controls === 'tilt' || parsed.controls === 'wheel' ? parsed.controls : 'touch',
         graphics:
-          parsed.graphics === 'low' || parsed.graphics === 'high' ? parsed.graphics : 'medium',
+          parsed.graphics === 'low' || parsed.graphics === 'medium' ? parsed.graphics : 'high',
         volume: Number.isFinite(vol) ? Math.max(0, Math.min(100, Math.round(vol))) : 100
       }
     }
