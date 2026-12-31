@@ -2,6 +2,10 @@
 
 ![Bharat Horizon — One Nation. One Horizon. Unlimited Speed.](public/og.jpg)
 
+![Bharat Horizon — Main Menu & Sundarbans](public/screenshot-menu.png)
+
+![Bharat Horizon — Gir Forest Gameplay](public/screenshot-gir.png)
+
 **Developer:** **Shivam Raj**
 
 ### Play & Download
