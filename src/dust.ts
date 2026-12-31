@@ -9,6 +9,18 @@ import { meters, smooth } from './map.ts'
 import { wheelbase, rearTrack, frontTrack, wheelLoad } from './ride.ts'
 import { roadProjection, tracks } from './tracks.ts'
 
+let dummyDepth: T.DepthTexture | undefined
+function shadowDepthOrFallback(shadow: T.DirectionalLightShadow): T.Texture {
+  if (shadow.map?.depthTexture) return shadow.map.depthTexture
+  if (!dummyDepth) {
+    dummyDepth = new T.DepthTexture(2, 2, T.UnsignedIntType)
+    dummyDepth.compareFunction = T.LessEqualCompare
+    dummyDepth.minFilter = T.LinearFilter
+    dummyDepth.magFilter = T.LinearFilter
+  }
+  return dummyDepth
+}
+
 // Suspended dust is independent of the tyres. Repeat a fixed volume
 // around the eye, wrapping only beyond the distance where motes fade out.
 export function forestDust(scene: T.Scene, shadow: T.DirectionalLightShadow) {
@@ -22,7 +34,7 @@ export function forestDust(scene: T.Scene, shadow: T.DirectionalLightShadow) {
   geometry.setAttribute('position', new T.BufferAttribute(seeds, 3))
   const material = new T.ShaderMaterial({
     uniforms: {
-      sunDepth: { value: shadow.map!.depthTexture },
+      sunDepth: { value: shadowDepthOrFallback(shadow) },
       toShadow: { value: shadow.matrix },
       clock: { value: 0 },
       forest: { value: 0 },
@@ -107,7 +119,7 @@ function powder(scene: T.Scene, shadow: T.DirectionalLightShadow) {
     uniforms: {
       dustArt: { value: dustArt },
       canopyShade: { value: canopyShade },
-      sunDepth: { value: shadow.map!.depthTexture },
+      sunDepth: { value: shadowDepthOrFallback(shadow) },
       toShadow: { value: shadow.matrix }
     },
     transparent: true,
