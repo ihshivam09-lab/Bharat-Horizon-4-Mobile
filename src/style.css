@@ -2597,3 +2597,65 @@ body.wheel-controls .wheel-cluster {
   cursor: pointer;
 }
 
+/* OpenUI-Inspired Design System Polish (Cards, Surfaces, Buttons & Transitions) */
+:root {
+  --ui-surface: rgba(11, 20, 29, 0.82);
+  --ui-surface-elevated: rgba(15, 27, 38, 0.92);
+  --ui-border: rgba(255, 255, 255, 0.14);
+  --ui-border-strong: rgba(255, 189, 56, 0.55);
+  --ui-accent: #ffbd38;
+  --ui-accent-hover: #ffd166;
+  --ui-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.52);
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#forza-menu :is(.fh-pill, .fh-gear-btn, .fh-tabs, .fh-icon-btn) {
+  background: var(--ui-surface);
+  border-color: var(--ui-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.18s var(--ui-ease), border-color 0.18s ease, background 0.18s ease;
+}
+
+#forza-menu :is(.garage-side, .tasks-card, .music-card, .settings-modal-card) {
+  background: var(--ui-surface-elevated);
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow-lg), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+}
+
+#forza-menu :is(.world-card, .event-tile, .car-card, .task-item) {
+  transition: transform 0.18s var(--ui-ease), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+#forza-menu :is(.world-card, .event-tile, .car-card):hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+#forza-menu :is(.world-card, .event-tile, .car-card).selected {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1px rgba(255, 189, 56, 0.35), 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+#forza-menu .forza-tab:hover:not(.selected) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+#forza-menu .fh-drive-btn {
+  transition: transform 0.16s var(--ui-ease), box-shadow 0.18s ease, filter 0.18s ease;
+}
+#forza-menu .fh-drive-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 32px rgba(255, 152, 30, 0.55), 0 0 0 3px rgba(255, 189, 56, 0.28);
+}
+#forza-menu .fh-drive-btn:active,
+#forza-menu .forza-tab:active,
+#forza-menu .fh-icon-btn:active,
+#forza-menu .fh-gear-btn:active {
+  transform: scale(0.96);
+}
+
+

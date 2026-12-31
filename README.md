@@ -12,10 +12,10 @@
 | Platform | Link |
 | --- | --- |
 | **Mobile Web (Live)** | https://bharathorizon4mobile.vercel.app |
-| **Android APK (v1.0.7)** | [Download Signed `.apk`](https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile/releases/download/v1.0.7/Bharat.Horizon.v.1.0.7.apk) |
+| **Android APK (v1.0.8)** | [Download Signed `.apk`](https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile/releases/download/v1.0.8/Bharat.Horizon.v.1.0.8.apk) |
 | **All APK Releases** | https://github.com/ihshivam09-lab/Bharat-Horizon-4-Mobile/releases |
 | **PC Web (Live)** | https://bharathorizon.vercel.app |
-| **Windows PC Installer (v1.0.7)** | [Download Setup `.exe`](https://github.com/ihshivam09-lab/Bharat-Horizon/releases/download/v1.0.7/Bharat.Horizon.Setup.1.0.7.exe) |
+| **Windows PC Installer (v1.0.8)** | [Download Setup `.exe`](https://github.com/ihshivam09-lab/Bharat-Horizon/releases/download/v1.0.8/Bharat.Horizon.Setup.1.0.8.exe) |
 
 **Bharat Horizon (Mobile Edition)** is a 3D WebGL & Capacitor Android car racing game built with **TypeScript** and **Three.js**, optimized for smooth mobile browser and Android APK gameplay in full-screen landscape mode.
 
