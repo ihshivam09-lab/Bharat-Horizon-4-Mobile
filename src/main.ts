@@ -753,11 +753,8 @@ async function prepareDrive() {
   selectScenery()
   sky.position.copy(camera.position)
   if (isMobile) {
-    setProgress(0.95)
-    await Promise.race([
-      renderer.compileAsync(scene, camera).catch(() => {}),
-      new Promise<void>(resolve => setTimeout(resolve, 900))
-    ])
+    setProgress(0.98)
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     return
   }
   activeShadow(renderer)

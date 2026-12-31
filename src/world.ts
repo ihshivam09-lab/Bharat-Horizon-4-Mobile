@@ -109,9 +109,17 @@ export async function buildWorld(
       progress(v)
     }
   }
+  let artworkFrac = 0
+  let modelsDone = 0
+  const updateAssetProgress = () => report(0.15 + 0.61 * artworkFrac + 0.08 * modelsDone)
   const assetsPromise = Promise.all([
-    loadCar(envTex, carId), moorings(scene, envTex), mountains(scene),
-    uploadArtwork(renderer, fraction => report(0.15 + 0.85 * fraction), mobile)
+    loadCar(envTex, carId).then(v => { modelsDone++; updateAssetProgress(); return v }),
+    moorings(scene, envTex).then(v => { modelsDone++; updateAssetProgress(); return v }),
+    mountains(scene).then(v => { modelsDone++; updateAssetProgress(); return v }),
+    uploadArtwork(renderer, fraction => {
+      artworkFrac = fraction
+      updateAssetProgress()
+    }, mobile)
   ])
   T.MathUtils.seededRandom(34)
   const props = new Props()

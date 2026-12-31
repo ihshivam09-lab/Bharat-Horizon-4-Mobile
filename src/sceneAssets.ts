@@ -2,8 +2,13 @@
 
 // Keep compressed blobs only until Play takes them. Cache Storage survives a
 // reload even when the scene is larger than the browser's regular HTTP cache.
+const isLocalBundle =
+  typeof location !== 'undefined' &&
+  (location.hostname === 'localhost' || location.protocol === 'capacitor:' || location.protocol === 'file:')
+
 const downloads = new Map<string, Promise<Blob>>()
 async function openCache() {
+  if (isLocalBundle) return undefined
   try {
     return await caches.open('bharat-horizon-scene-v1')
   } catch {
@@ -14,6 +19,12 @@ async function openCache() {
 const storage = openCache()
 
 async function download(url: URL, priority: RequestPriority) {
+  if (isLocalBundle) {
+    const response = await fetch(url, { priority, cache: 'force-cache' })
+    if (!response.ok || response.headers.get('Content-Type')?.startsWith('text/html'))
+      throw Error(`Could not load ${url.pathname} (${response.status})`)
+    return response.blob()
+  }
   const cache = await storage
   const saved = await cache?.match(url).catch(() => undefined)
   // Vite fingerprints production URLs. Development paths stay constant, so
