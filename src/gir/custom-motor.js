@@ -40,6 +40,13 @@ export class CustomMotor extends T.Group {
       interiorShade: { value: 1 },
       coachFinish: { value: new T.Vector4(0, 0, 0, baseData.id) }
     }
+    this.material = new T.ShaderMaterial({
+      uniforms: this.params,
+      defines: {},
+      side: T.DoubleSide,
+      vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'void main(){gl_FragColor=vec4(0.12,0.3,0.85,1.);}'
+    })
     this.shell = new T.Group()
     this.rims = []
     this.uprights = []
