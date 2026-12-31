@@ -848,12 +848,6 @@ export const shrineRelief = normalTile('shrine')
 export const waysideAtlas = paint('wayside', 1, 8)
 export const waysideSurface = surfaceTile('wayside')
 
-const isMobileTex =
-  typeof navigator !== 'undefined' &&
-  (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-    (typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches))
-
 export async function preloadScene(signal: AbortSignal) {
   const carId = getSelectedCarId()
   const carUrl =
@@ -881,26 +875,9 @@ export async function preloadScene(signal: AbortSignal) {
 async function decodeTile(blob: Blob) {
   if (typeof createImageBitmap === 'function') {
     try {
-      const bmp = await createImageBitmap(blob, {
+      return await createImageBitmap(blob, {
         imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'
       })
-      if (isMobileTex) {
-        const maxDim = 256
-        const largest = Math.max(bmp.width, bmp.height)
-        if (largest > maxDim) {
-          const scale = maxDim / largest
-          const w = Math.max(1, Math.round(bmp.width * scale))
-          const h = Math.max(1, Math.round(bmp.height * scale))
-          const resized = await createImageBitmap(bmp, {
-            resizeWidth: w,
-            resizeHeight: h,
-            resizeQuality: 'low'
-          })
-          bmp.close()
-          return resized
-        }
-      }
-      return bmp
     } catch { /* Try the browser's image decoder below. */ }
   }
   const url = URL.createObjectURL(blob)

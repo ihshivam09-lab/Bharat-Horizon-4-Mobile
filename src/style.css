@@ -2039,6 +2039,8 @@ body.mapping #sound {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
 }
 .fh-tabs {
   display: flex;
@@ -2050,9 +2052,16 @@ body.mapping #sound {
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fh-tabs::-webkit-scrollbar {
+  display: none;
 }
 .forza-tab {
-  padding: 9px 16px;
+  padding: 9px 15px;
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -2061,6 +2070,8 @@ body.mapping #sound {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .forza-tab.selected {
@@ -2072,6 +2083,7 @@ body.mapping #sound {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 .fh-icon-btn {
   width: 42px;
@@ -2083,6 +2095,7 @@ body.mapping #sound {
   background: rgba(12, 20, 28, 0.78);
   color: #f5fafb;
   cursor: pointer;
+  flex-shrink: 0;
 }
 .fh-icon-btn svg {
   width: 18px;
@@ -2092,7 +2105,7 @@ body.mapping #sound {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 28px;
+  padding: 12px 26px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 224, 140, 0.9);
   background: linear-gradient(135deg, #ffbd38 0%, #ff8019 100%);
@@ -2101,11 +2114,23 @@ body.mapping #sound {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 8px 26px rgba(255, 152, 30, 0.45), 0 0 0 3px rgba(255, 189, 56, 0.2);
 }
 .fh-drive-btn svg {
   width: 16px;
   height: 16px;
+}
+@media (max-width: 920px), (max-height: 500px) {
+  .fh-bottombar { gap: 8px; }
+  .fh-tabs { gap: 2px; padding: 3px; }
+  .forza-tab { padding: 7px 10px; font-size: 10.5px; letter-spacing: 0.05em; }
+  .fh-actions { gap: 6px; }
+  .fh-icon-btn { width: 36px; height: 36px; }
+  .fh-drive-btn { padding: 9px 16px; font-size: 12px; gap: 6px; }
+  .tasks-card { max-height: 100%; padding: 12px 14px; }
+  .garage-side { max-height: 100%; }
 }
 
 /* Settings Modal */

@@ -36,11 +36,6 @@ import type { sound } from './sound.ts'
 import { harbourMirror } from './lake.ts'
 import { daylight, sunDirection, villageLight } from './daylight.ts'
 
-const isMobile =
-  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-  matchMedia('(any-pointer: coarse)').matches
-
 const canvas = document.querySelector('canvas')!
 const loading = document.querySelector<HTMLElement>('#loading')!
 const loadingPct = document.querySelector<HTMLElement>('#loading-pct')
@@ -50,7 +45,7 @@ const setProgress = (fraction: number) => {
   if (loadingPct) loadingPct.textContent = `${Math.round(clamped * 100)}%`
 }
 setProgress(0.02)
-const renderer = worldRenderer(canvas, false, isMobile)
+const renderer = worldRenderer(canvas)
 canvas.addEventListener('webglcontextlost', e => {
   e.preventDefault()
   renderer.setAnimationLoop(null)
@@ -61,7 +56,7 @@ canvas.addEventListener('webglcontextrestored', () => {
 const { scene, sun, skyLight, sky, probe, props, time, roadMesh, flutter, showMeadow,
   vehicle, floatBoats, reflectMountains } = await buildWorld(renderer, fraction => {
   setProgress(0.05 + 0.85 * fraction)
-}, false, isMobile).catch(error => {
+}).catch(error => {
   loading.textContent = 'Could not load the scene. Reload to try again.'
   throw error
 })
@@ -69,7 +64,7 @@ const warmSun = sun.color.clone()
 const clearSun = new T.Color(1, .801, .568)
 const reflectBoats = harbourMirror(renderer, scene)
 const spray = glassSpray(bed)
-const photograph = lens(renderer, sun, spray, isMobile)
+const photograph = lens(renderer, sun, spray)
 let audio: ReturnType<typeof sound>
 let activeVehicle = vehicle
 let activeShadow = carShadow(activeVehicle.car, sunDirection)
@@ -114,12 +109,6 @@ async function swapVehicle(carId: CarId) {
     if (!next) {
       const envTex = probe ? probe.texture : (null as unknown as T.Texture)
       next = await loadCar(envTex, carId)
-      if (isMobile) {
-        next.car.traverse(node => {
-          node.castShadow = false
-          node.receiveShadow = false
-        })
-      }
       scene.add(next.car)
       vehicleCache.set(carId, next)
     }
@@ -157,22 +146,18 @@ function applyGraphicsAndControls() {
   const s = getSettings()
   document.body.classList.toggle('tilt-controls', s.controls === 'tilt')
   document.body.classList.toggle('wheel-controls', s.controls === 'wheel')
-  if (isMobile) {
-    camera.far = s.graphics === 'low' ? 4200 : s.graphics === 'high' ? 9000 : 6600
-  } else {
-    camera.far = s.graphics === 'low' ? 6500 : s.graphics === 'high' ? 12000 : 11000
-  }
+  camera.far = s.graphics === 'low' ? 6500 : s.graphics === 'high' ? 12000 : 11000
   resize()
 }
 window.addEventListener('bh-settings-changed', applyGraphicsAndControls)
 
 const motes = forestDust(scene, sun.shadow)
 
-const camera = new T.PerspectiveCamera(28, 1, 0.24, isMobile ? 6600 : 11000)
+const camera = new T.PerspectiveCamera(28, 1, 0.24, 11000)
 roadStones(scene, roadMesh.geometry, camera)
 const dust = gravelDust(renderer, scene, roadMesh.geometry, sun.shadow, spray, camera)
 installTerrainOcclusion(scene, camera, props.cover.terrain)
-const fog = new T.FogExp2(0xbde2fa, isMobile ? 0.00115 : 0.00091)
+const fog = new T.FogExp2(0xbde2fa, 0.00091)
 const gameModes = createSundarbansModes(scene, at, frame, ground, meters, length)
 const modeHudEl = document.querySelector<HTMLElement>('#mode-hud')
 const modeBadgeEl = document.querySelector<HTMLElement>('#mode-hud-badge')
@@ -227,10 +212,6 @@ let scale = 1
 function pixelRatio() {
   const pixels = innerWidth * innerHeight
   const gfx = getSettings().graphics
-  if (isMobile) {
-    const cap = gfx === 'low' ? 0.65 : gfx === 'high' ? 1.15 : 0.85
-    return Math.min(devicePixelRatio || 1, cap)
-  }
   const gfxMul = gfx === 'low' ? 0.75 : gfx === 'high' ? 1.2 : 1.0
   const full = Math.min(devicePixelRatio, 1.65, Math.sqrt(2304000 / pixels)) * gfxMul
   const floor = scale < 0.7 ? 640000 : 900000
@@ -752,19 +733,15 @@ async function prepareDrive() {
   positionCamera()
   selectScenery()
   sky.position.copy(camera.position)
-  if (isMobile) {
-    setProgress(0.98)
-    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-    return
-  }
   activeShadow(renderer)
-  reflectMountains(renderer,camera.position)
+  reflectMountains(renderer, camera.position)
   probe?.update(activeVehicle.car.visible ? activeVehicle.car : camera)
-  // Metal also specializes pipelines by sample count on first draw.
-  // Exercise the single-sample path before switching quality in motion.
   const warmup = new T.WebGLRenderTarget(16, 16, filmFormat(renderer))
   renderer.setRenderTarget(warmup)
-  await renderer.compileAsync(scene, camera)
+  await Promise.race([
+    renderer.compileAsync(scene, camera).catch(() => {}),
+    new Promise<void>(resolve => setTimeout(resolve, 1500))
+  ])
   renderer.render(scene, camera)
   renderer.setRenderTarget(null)
   warmup.dispose()
@@ -781,7 +758,6 @@ export async function startGame(soundEngine: ReturnType<typeof sound>, first?: M
 }
 
 function renderFrame(now: number) {
-  if (isMobile && last > 0 && now - last < 32.5) return
   // The first animation timestamp can predate restartFrames by the time
   // spent loading shaders. Don't count that time as motion on frame two.
   now = Math.max(last, now)
@@ -806,24 +782,20 @@ function renderFrame(now: number) {
     scale = next
     if (pixelRatio() !== renderer.getPixelRatio()) renderer.setPixelRatio(pixelRatio())
   }
-  if (!isMobile) activeShadow(renderer)
-  if (!isMobile) {
-    if (replay) dust.update(playing ? dt : 0, activeVehicle.car, car)
-    else if (mode === 'drive' && !paused) dust.update(dt, activeVehicle.car, car)
-    else if (mode === 'route') dust.update(playing ? dt : 0, activeVehicle.car)
-  }
+  activeShadow(renderer)
+  if (replay) dust.update(playing ? dt : 0, activeVehicle.car, car)
+  else if (mode === 'drive' && !paused) dust.update(dt, activeVehicle.car, car)
+  else if (mode === 'route') dust.update(playing ? dt : 0, activeVehicle.car)
   audio.update(active ? car : undefined, forest, 1, dust.patches)
   windTime.value = time.value = now / 1000
-  if (!isMobile) motes(time.value, forest, canvas.height)
-  floatBoats(time.value,camera.position)
-  if (!isMobile) flutter(time.value,camera.position,mode==='drive'||replay ? car.forward : mode==='route'&&playing?22:0)
+  motes(time.value, forest, canvas.height)
+  floatBoats(time.value, camera.position)
+  flutter(time.value, camera.position, mode === 'drive' || replay ? car.forward : mode === 'route' && playing ? 22 : 0)
   selectScenery()
-  if (!isMobile) {
-    reflectMountains(renderer,camera.position)
-    probe?.update(activeVehicle.car.visible ? activeVehicle.car : camera)
-  }
+  reflectMountains(renderer, camera.position)
+  probe?.update(activeVehicle.car.visible ? activeVehicle.car : camera)
   sky.position.copy(camera.position)
-  if (!isMobile) reflectBoats(camera)
+  reflectBoats(camera)
   photograph(scene, camera, activeVehicle.car, dt, scale)
   if (loading.isConnected) loading.remove()
 }
