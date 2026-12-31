@@ -373,6 +373,22 @@ function markUpload(attr,ranges){
 export class PanelDamage {
   constructor(car,map,heat,jobs=null){
     this.car=car
+    if(!car?.shell?.geometry||!car?.shell?.material){
+      this.disabled=true
+      this.wave=new T.Vector4(0,0,0,0)
+      this.axis=new T.Vector4(0,0,0,0)
+      this.hotScar=new T.Vector4(0,0,0,0)
+      this.lamps={active:0,uniforms:{},sync(){},detach(){},repair(){},strike(){return false}}
+      this.glass={active:0,uniforms:{},repair(){},strike(){return null}}
+      this.trim={active:0,detached:0,uniforms:{},repair(){},strike(){return null},update(){}}
+      this.lenses={open:0,repair(){},strike(){return null}}
+      this.uniforms={}
+      this.events=0
+      this.queued=[]
+      this.disposed=false
+      return
+    }
+    this.disabled=false
     this.pristine=car.shell.geometry
     this.original=car.shell.material
     this.geometry=this.pristine.clone()
@@ -420,7 +436,7 @@ export class PanelDamage {
       this.lamps.active||this.lenses.open||this.trim.active||this.glass.active||this.hotScar.w>0)
   }
   detach(){
-    if(!this.car)return
+    if(this.disabled||!this.car)return
     if(this.car.panelDamage===this)this.car.panelDamage=null
     this.wave.w=0
     this.parkedHubs=this.hubs?.map(({load,retreat})=>({load,retreat}))??null
@@ -436,7 +452,7 @@ export class PanelDamage {
     this.original=null
   }
   attach(car){
-    if(this.disposed||this.car||car.shell.geometry!==this.pristine)return false
+    if(this.disabled||this.disposed||this.car||car.shell.geometry!==this.pristine)return false
     this.car=car
     car.panelDamage=this
     this.original=car.shell.material
@@ -483,6 +499,7 @@ export class PanelDamage {
     this.events=0
   }
   dispose(){
+    if(this.disabled){this.disposed=true;this.car=null;return}
     if(this.disposed)return
     this.disposed=true
     this.jobs?.release(this)
@@ -495,7 +512,7 @@ export class PanelDamage {
   strike(hit,fresh=true){
     const f=contactFrame(hit)
     if(!fresh)f.settled=true
-    if(this.disposed||!this.car)return f
+    if(this.disabled||this.disposed||!this.car)return f
     if(this.lamps.strike(f,this.source))this.lamps.sync(this.car)
     const lenses=this.lenses.strike(f,this.lamps)
     const trim=this.trim.strike(f)
