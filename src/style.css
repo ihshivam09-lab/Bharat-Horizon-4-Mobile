@@ -2395,3 +2395,174 @@ body.wheel-controls .wheel-cluster {
   text-transform: uppercase;
   cursor: pointer;
 }
+
+.garage-buy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(16, 28, 38, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.garage-owned-pill {
+  font: 800 11px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #5ee39a;
+}
+.garage-owned-sub,
+.garage-buy-hint {
+  font: 500 10.5px/1.25 system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.72);
+}
+.garage-buy-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 224, 140, 0.85);
+  background: linear-gradient(135deg, #ffbd38 0%, #ff8a1f 100%);
+  color: #101920;
+  font: 800 11.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.garage-buy-btn.locked {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 189, 56, 0.45);
+  color: #ffbd38;
+}
+#forza-menu .car-card.locked {
+  opacity: 0.78;
+}
+#forza-menu .car-card.locked .car-meta b {
+  color: #ffbd38;
+}
+
+.tasks-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #ffbd38;
+  box-shadow: 0 0 8px rgba(255, 189, 56, 0.9);
+  vertical-align: middle;
+}
+.tasks-card {
+  width: min(620px, 94vw);
+  max-height: min(410px, 68vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(12, 22, 31, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(18px);
+  color: #fff;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
+}
+.tasks-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tasks-head h2 {
+  margin: 2px 0;
+  font: 800 18px/1.15 system-ui, sans-serif;
+}
+.tasks-head p {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.task-item.ready {
+  border-color: rgba(255, 189, 56, 0.65);
+  background: rgba(255, 189, 56, 0.08);
+}
+.task-item.claimed {
+  opacity: 0.62;
+}
+.task-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.task-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.task-title-row b {
+  font: 800 12.5px/1.2 system-ui, sans-serif;
+}
+.task-reward {
+  font: 800 10.5px/1 system-ui, sans-serif;
+  color: #ffbd38;
+  background: rgba(255, 189, 56, 0.14);
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.task-main p {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.task-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 10px/1 system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.78);
+}
+.task-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.task-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ffbd38, #ff8a1f);
+}
+.task-claim-btn {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.65);
+  font: 800 10.5px/1 system-ui, sans-serif;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.task-claim-btn.ready {
+  border-color: rgba(255, 224, 140, 0.9);
+  background: linear-gradient(135deg, #ffbd38 0%, #ff8a1f 100%);
+  color: #101920;
+  cursor: pointer;
+}
+

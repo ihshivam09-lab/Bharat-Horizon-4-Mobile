@@ -1,4 +1,11 @@
 import * as T from 'three'
+import {
+  recordTaskDistance,
+  recordTaskDriftScore,
+  recordTaskEventComplete,
+  recordTaskNearMiss,
+  recordTaskTopSpeed
+} from './tasks.ts'
 
 export type GameModeId = 'freeroam' | 'checkpoint' | 'drift' | 'dodge' | 'timetrial'
 
@@ -10,11 +17,11 @@ export interface GameModeMeta {
 }
 
 export const GAME_MODES: GameModeMeta[] = [
-  { id: 'freeroam', name: 'Free Roam', tag: 'Open Explore', rewardBase: 0 },
-  { id: 'checkpoint', name: 'Checkpoint Sprint', tag: '10 Gates · Race', rewardBase: 500 },
-  { id: 'drift', name: 'Drift Challenge', tag: '2:00 · 1x–5x', rewardBase: 600 },
-  { id: 'dodge', name: 'Traffic Dodge', tag: 'Highway Rush', rewardBase: 450 },
-  { id: 'timetrial', name: 'Time Trial', tag: 'Speed Traps', rewardBase: 550 }
+  { id: 'freeroam', name: 'Free Roam', tag: '+15 Coins / km', rewardBase: 15 },
+  { id: 'checkpoint', name: 'Checkpoint Sprint', tag: '10 Gates · Race', rewardBase: 110 },
+  { id: 'drift', name: 'Drift Challenge', tag: '2:00 · 1x–5x', rewardBase: 120 },
+  { id: 'dodge', name: 'Traffic Dodge', tag: 'Highway Rush', rewardBase: 90 },
+  { id: 'timetrial', name: 'Time Trial', tag: 'Speed Traps', rewardBase: 130 }
 ]
 
 const MODE_STORAGE_KEY = 'bharat-horizon-mode'
@@ -66,6 +73,15 @@ export function addCoins(amount: number): number {
   p.coins = Math.max(0, p.coins + Math.round(amount))
   saveProgress(p)
   return p.coins
+}
+
+export function spendCoins(amount: number): { ok: boolean; coins: number } {
+  const p = getProgress()
+  const cost = Math.max(0, Math.round(amount))
+  if (p.coins < cost) return { ok: false, coins: p.coins }
+  p.coins -= cost
+  saveProgress(p)
+  return { ok: true, coins: p.coins }
 }
 
 export function recordBestScore(key: string, score: number): boolean {
@@ -237,10 +253,13 @@ export function createSundarbansModes(
     }
   }
 
+  let freeRoamDistM = 0
+
   function start(newMode: GameModeId, s0: number) {
     mode = newMode
     startS = wrapS(s0)
     elapsedMs = 0
+    freeRoamDistM = 0
     driftTimeLeft = 120
     checkpointIdx = 0
     trapIdx = 0
@@ -333,7 +352,8 @@ export function createSundarbansModes(
       if (Math.abs(dsM) < 3.6 && dlM < 1.65) {
         if (mode === 'dodge') {
           const isBest = recordBestScore('sundarbans-dodge', totalScore)
-          const coins = Math.max(50, Math.round(totalScore / 25))
+          const coins = Math.max(30, Math.min(130, Math.round(totalScore / 120)))
+          recordTaskEventComplete()
           finishRun(
             'TRAFFIC COLLISION!',
             `Near Misses: ${nearMissCount} · Time: ${formatTimeMs(elapsedMs)}`,
@@ -353,6 +373,7 @@ export function createSundarbansModes(
         t.nearMissed = true
         nearMissCount++
         totalScore += 250
+        recordTaskNearMiss(1)
         triggerFlash('NEAR MISS! +250')
       }
     }
@@ -369,11 +390,25 @@ export function createSundarbansModes(
       return
     }
 
+    const stepMeters = Math.abs(car.forward) * dt
+    const kmh = Math.abs(car.forward) * 3.6
+    recordTaskDistance(stepMeters)
+    recordTaskTopSpeed(kmh)
+
     updateTraffic(dt, car)
-    if (mode === 'freeroam' || finished) return
+    if (finished) return
+
+    if (mode === 'freeroam') {
+      freeRoamDistM += stepMeters
+      if (freeRoamDistM >= 1000) {
+        freeRoamDistM -= 1000
+        addCoins(15)
+        triggerFlash('+15 COINS · 1 KM EXPLORED')
+      }
+      return
+    }
 
     elapsedMs += dt * 1000
-    const kmh = Math.abs(car.forward) * 3.6
 
     if (mode === 'checkpoint') {
       const targetS = checkpointTargets[checkpointIdx]
@@ -383,7 +418,8 @@ export function createSundarbansModes(
         checkpointIdx++
         if (checkpointIdx >= TOTAL_CHECKPOINTS) {
           const isBest = recordBestTime('sundarbans-checkpoint', elapsedMs)
-          const coins = Math.max(150, Math.round(650 - elapsedMs / 400))
+          const coins = Math.max(60, Math.min(140, Math.round(170 - elapsedMs / 1200)))
+          recordTaskEventComplete()
           finishRun(
             'CHECKPOINT SPRINT COMPLETE!',
             `All ${TOTAL_CHECKPOINTS} gates cleared on Sundarbans`,
@@ -413,16 +449,22 @@ export function createSundarbansModes(
       } else if (liveDrift > 0) {
         const banked = Math.round(liveDrift * driftMult)
         totalScore += banked
+        recordTaskDriftScore(banked)
         triggerFlash(`+${banked} PTS (${driftMult}×)`)
         liveDrift = 0
         driftStreak = 0
         driftMult = 1
       }
       if (driftTimeLeft <= 0) {
-        totalScore += Math.round(liveDrift * driftMult)
+        const tail = Math.round(liveDrift * driftMult)
+        if (tail > 0) {
+          totalScore += tail
+          recordTaskDriftScore(tail)
+        }
         const isBest = recordBestScore('sundarbans-drift', totalScore)
         const target = 15000
-        const coins = Math.max(100, Math.round(totalScore / 30))
+        const coins = Math.max(45, Math.min(150, Math.round(totalScore / 150)))
+        recordTaskEventComplete()
         finishRun(
           totalScore >= target ? 'DRIFT TARGET CLEARED!' : 'DRIFT CHALLENGE OVER',
           `Target: ${target.toLocaleString('en-US')} PTS`,
@@ -456,7 +498,8 @@ export function createSundarbansModes(
         const targetMs = 95000
         const won = elapsedMs <= targetMs
         const isBest = recordBestTime('sundarbans-timetrial', elapsedMs)
-        const coins = won ? 600 : 220
+        const coins = won ? 130 : 55
+        recordTaskEventComplete()
         finishRun(
           won ? 'TIME TRIAL TARGET BEATEN!' : 'FINISH REACHED!',
           `Top Speed Trap: ${trapBestKmh} KM/H · Target: 01:35.0`,

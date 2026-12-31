@@ -3,8 +3,10 @@ import {
   ALL_MENU_CARS,
   getSelectedCarId,
   getSelectedMapId,
+  isCarUnlocked,
   setSelectedCarId,
   setSelectedMapId,
+  unlockCar,
   type CarId
 } from './cars.ts'
 import {
@@ -13,6 +15,7 @@ import {
   getProgress,
   getSelectedModeId,
   setSelectedModeId,
+  spendCoins,
   type GameModeId
 } from './gameModes.ts'
 import {
@@ -26,6 +29,7 @@ import {
 } from './settings.ts'
 import { length, meters } from './map.ts'
 import { musicPlayer } from './musicPlayer.ts'
+import { claimDailyTask, getDailyTasksState } from './tasks.ts'
 import type { sound } from './sound.ts'
 
 export type MapChoice =
@@ -34,7 +38,7 @@ export type MapChoice =
   | HashChangeEvent
 
 export type MenuStep = 'home' | 'menu'
-export type TabId = 'home' | 'garage' | 'maps' | 'modes' | 'music'
+export type TabId = 'home' | 'garage' | 'maps' | 'modes' | 'tasks' | 'music'
 
 const forzaMenu = document.querySelector<HTMLElement>('#forza-menu')!
 const north = document.querySelector<HTMLButtonElement>('#north')!
@@ -56,8 +60,13 @@ const paintPicker = document.querySelector<HTMLElement>('#paint-picker')
 const garageClass = document.querySelector<HTMLElement>('#garage-class')
 const garageName = document.querySelector<HTMLElement>('#garage-name')
 const garageStats = document.querySelector<HTMLElement>('#garage-stats')
+const garageBuyRow = document.querySelector<HTMLElement>('#garage-buy-row')
 const garagePrev = document.querySelector<HTMLButtonElement>('#garage-prev')
 const garageNext = document.querySelector<HTMLButtonElement>('#garage-next')
+
+const tasksList = document.querySelector<HTMLElement>('#tasks-list')
+const tasksCountPill = document.querySelector<HTMLElement>('#tasks-count-pill')
+const tasksDot = document.querySelector<HTMLElement>('#tasks-dot')
 
 const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.forza-tab'))
 const tabPanels: Record<TabId, HTMLElement | null> = {
@@ -65,6 +74,7 @@ const tabPanels: Record<TabId, HTMLElement | null> = {
   garage: document.querySelector<HTMLElement>('#tab-garage'),
   maps: document.querySelector<HTMLElement>('#tab-maps'),
   modes: document.querySelector<HTMLElement>('#tab-modes'),
+  tasks: document.querySelector<HTMLElement>('#tab-tasks'),
   music: document.querySelector<HTMLElement>('#tab-music')
 }
 
@@ -92,7 +102,7 @@ const MAPS = [
 const MODE_DESCRIPTIONS: Record<GameModeId, { title: string; desc: string }> = {
   freeroam: {
     title: 'FREE ROAM',
-    desc: 'Open world exploration with no timer or restrictions.'
+    desc: 'Open world exploration with +15 COINS per km driven.'
   },
   checkpoint: {
     title: 'CHECKPOINT SPRINT',
@@ -116,8 +126,17 @@ const sundarbansPhoto = new URL('../assets/north-shore.webp', import.meta.url).h
 const girPhoto = '/plates/2.webp'
 
 let activeTab: TabId = 'home'
+let previewCarId: CarId = getSelectedCarId()
+let buyFeedback = ''
 
 export function setMenuTab(next: TabId) {
+  if (activeTab === 'garage' && next !== 'garage' && !isCarUnlocked(previewCarId)) {
+    const owned = getSelectedCarId()
+    previewCarId = owned
+    buyFeedback = ''
+    renderPickers()
+    window.dispatchEvent(new CustomEvent('bh-car-changed', { detail: owned }))
+  }
   activeTab = next
   for (const btn of tabButtons) {
     const isSel = btn.dataset.tab === next
@@ -151,8 +170,12 @@ settingsModal?.addEventListener('click', e => {
 })
 
 function selectCar(carId: CarId) {
-  const prev = getSelectedCarId()
-  setSelectedCarId(carId)
+  const prev = previewCarId
+  previewCarId = carId
+  buyFeedback = ''
+  if (isCarUnlocked(carId)) {
+    setSelectedCarId(carId)
+  }
   renderPickers()
   if (prev !== carId) {
     window.dispatchEvent(new CustomEvent('bh-car-changed', { detail: carId }))
@@ -160,8 +183,7 @@ function selectCar(carId: CarId) {
 }
 
 function stepCar(delta: number) {
-  const active = getSelectedCarId()
-  const idx = Math.max(0, ALL_MENU_CARS.findIndex(c => c.id === active))
+  const idx = Math.max(0, ALL_MENU_CARS.findIndex(c => c.id === previewCarId))
   const next = ALL_MENU_CARS[(idx + delta + ALL_MENU_CARS.length) % ALL_MENU_CARS.length]
   selectCar(next.id as CarId)
 }
@@ -170,8 +192,8 @@ garagePrev?.addEventListener('click', () => stepCar(-1))
 garageNext?.addEventListener('click', () => stepCar(1))
 
 function renderGarageHero() {
-  const activeCarId = getSelectedCarId()
-  const car = ALL_MENU_CARS.find(c => c.id === activeCarId) ?? ALL_MENU_CARS[0]
+  const car = ALL_MENU_CARS.find(c => c.id === previewCarId) ?? ALL_MENU_CARS[0]
+  const owned = isCarUnlocked(car.id)
   const cls = car.topSpeedKmh >= 350 ? 'X' : car.topSpeedKmh >= 320 ? 'S2' : 'S1'
   if (garageClass) garageClass.textContent = `${cls} · ${car.tag.toUpperCase()}`
   if (garageName) garageName.textContent = car.name
@@ -186,6 +208,38 @@ function renderGarageHero() {
       <div class="stat-row"><span>Handling</span><div class="stat-track"><i style="width:${gripPct}%"></i></div><b>${(gripPct / 10).toFixed(1)}</b></div>
       <div class="stat-row"><span>Nitro</span><div class="stat-track"><i style="width:${nitroPct}%"></i></div><b>${(nitroPct / 10).toFixed(1)}</b></div>
     `
+  }
+
+  if (garageBuyRow) {
+    if (owned) {
+      garageBuyRow.innerHTML = `
+        <span class="garage-owned-pill">${car.price === 0 ? '✓ FREE STARTER' : '✓ OWNED'}</span>
+        <span class="garage-owned-sub">Ready to drive on both maps</span>
+      `
+    } else {
+      const coins = getProgress().coins
+      const canAfford = coins >= car.price
+      const missing = car.price - coins
+      garageBuyRow.innerHTML = `
+        <button id="garage-buy-btn" type="button" class="garage-buy-btn${canAfford ? '' : ' locked'}">
+          🔒 BUY FOR ${car.price.toLocaleString('en-US')} COINS
+        </button>
+        <span class="garage-buy-hint">${buyFeedback || (canAfford ? 'Tap to unlock permanently' : `Need ${missing.toLocaleString('en-US')} more coins`)}</span>
+      `
+      const buyBtn = garageBuyRow.querySelector<HTMLButtonElement>('#garage-buy-btn')
+      buyBtn?.addEventListener('click', () => {
+        const res = spendCoins(car.price)
+        if (res.ok) {
+          unlockCar(car.id)
+          setSelectedCarId(car.id)
+          buyFeedback = ''
+          renderPickers()
+        } else {
+          buyFeedback = `Need ${(car.price - res.coins).toLocaleString('en-US')} more COINS — complete races or Daily Tasks!`
+          renderGarageHero()
+        }
+      })
+    }
   }
 
   if (paintPicker) {
@@ -289,7 +343,6 @@ function renderSettings() {
 export function renderPickers() {
   const activeMap = getSelectedMapId()
   const activeMode = getSelectedModeId()
-  const activeCar = getSelectedCarId()
   const progress = getProgress()
   const lvl = 1 + Math.floor(progress.coins / 500)
 
@@ -366,17 +419,19 @@ export function renderPickers() {
   if (carPicker) {
     carPicker.innerHTML = ''
     for (const car of ALL_MENU_CARS) {
-      const isSelected = car.id === activeCar
+      const isSelected = car.id === previewCarId
+      const owned = isCarUnlocked(car.id)
       const card = document.createElement('button')
       card.type = 'button'
-      card.className = 'car-card' + (isSelected ? ' selected' : '')
+      card.className = 'car-card' + (isSelected ? ' selected' : '') + (owned ? '' : ' locked')
       card.setAttribute('role', 'radio')
       card.setAttribute('aria-checked', String(isSelected))
+      const badgeText = owned ? (car.price === 0 ? 'FREE' : 'OWNED') : `🔒 ${car.price.toLocaleString('en-US')}`
       card.innerHTML = `
         <img class="car-thumb" src="${car.preview ?? '/preview.png'}" alt="${car.name}" draggable="false" />
         <div class="car-info">
           <div class="car-name">${car.name}</div>
-          <div class="car-meta"><span>${car.tag}</span><b>${car.topSpeedKmh} KM/H</b></div>
+          <div class="car-meta"><span>${car.topSpeedKmh} KM/H</span><b>${badgeText}</b></div>
         </div>
       `
       card.addEventListener('click', () => selectCar(car.id as CarId))
@@ -384,7 +439,45 @@ export function renderPickers() {
     }
   }
 
+  renderTasks()
   renderSettings()
+}
+
+function renderTasks() {
+  const state = getDailyTasksState()
+  if (tasksCountPill) tasksCountPill.textContent = `${state.completedCount} / ${state.tasks.length} DONE`
+  if (tasksDot) tasksDot.hidden = state.claimableCount === 0
+  if (!tasksList) return
+  tasksList.innerHTML = ''
+  for (const t of state.tasks) {
+    const pct = Math.min(100, Math.round((t.progress / t.target) * 100))
+    const row = document.createElement('div')
+    row.className = 'task-item' + (t.claimed ? ' claimed' : t.completed ? ' ready' : '')
+    row.innerHTML = `
+      <div class="task-main">
+        <div class="task-title-row">
+          <b>${t.title}</b>
+          <span class="task-reward">+${t.reward} COINS</span>
+        </div>
+        <p>${t.description}</p>
+        <div class="task-progress-row">
+          <div class="task-bar"><i style="width:${pct}%"></i></div>
+          <span>${t.progressLabel}</span>
+        </div>
+      </div>
+      <div class="task-action">
+        <button type="button" class="task-claim-btn${t.completed && !t.claimed ? ' ready' : ''}" ${!t.completed || t.claimed ? 'disabled' : ''}>
+          ${t.claimed ? '✓ CLAIMED' : t.completed ? 'CLAIM' : 'IN PROGRESS'}
+        </button>
+      </div>
+    `
+    const btn = row.querySelector<HTMLButtonElement>('.task-claim-btn')
+    btn?.addEventListener('click', () => {
+      const res = claimDailyTask(t.id)
+      if (res.ok) renderPickers()
+    })
+    tasksList.append(row)
+  }
 }
 renderPickers()
 
@@ -428,6 +521,8 @@ musicResetBtn?.addEventListener('click', () => {
 void musicPlayer.init()
 
 export function showMap(station: number, audio: ReturnType<typeof sound>, initialStep: MenuStep = 'home') {
+  previewCarId = getSelectedCarId()
+  buyFeedback = ''
   renderPickers()
   setMenuTab(initialStep === 'home' ? 'home' : activeTab === 'home' ? 'modes' : activeTab)
   north.disabled = true
@@ -452,6 +547,13 @@ export function showMap(station: number, audio: ReturnType<typeof sound>, initia
     play.addEventListener(
       'click',
       () => {
+        if (!isCarUnlocked(previewCarId)) {
+          const lockedCar = ALL_MENU_CARS.find(c => c.id === previewCarId)
+          buyFeedback = `Unlock ${lockedCar?.name ?? 'this car'} first or select an owned car!`
+          setMenuTab('garage')
+          renderGarageHero()
+          return
+        }
         audio.unlock()
         musicPlayer.startGameplayMusic()
         const activeMode = getSelectedModeId()

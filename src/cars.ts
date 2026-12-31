@@ -17,6 +17,7 @@ export interface CarSpec {
   weightKg: number
   engine: string
   description: string
+  price: number
 }
 
 export const CAR_LIST: CarSpec[] = [
@@ -34,7 +35,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 330,
     weightKg: 1540,
     engine: 'Twin-Turbo Inline-6',
-    description: 'Balanced AWD drift machine tuned for tight switchbacks and coastal bends.'
+    description: 'Balanced AWD drift machine tuned for tight switchbacks and coastal bends.',
+    price: 0
   },
   {
     id: 'mclaren',
@@ -50,7 +52,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 780,
     weightKg: 605,
     engine: '2.4L Naturally Aspirated V8',
-    description: 'Featherweight open-wheel aero chassis with razor-sharp steering response.'
+    description: 'Featherweight open-wheel aero chassis with razor-sharp steering response.',
+    price: 28000
   },
   {
     id: 'bugatti',
@@ -66,7 +69,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 1600,
     weightKg: 1450,
     engine: '8.0L Quad-Turbo W16',
-    description: 'Extreme track-focused hypercar delivering relentless top-end velocity.'
+    description: 'Extreme track-focused hypercar delivering relentless top-end velocity.',
+    price: 45000
   },
   {
     id: 'corsa',
@@ -82,7 +86,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 518,
     weightKg: 1510,
     engine: 'Twin-Turbo Flat Six',
-    description: 'Precision grand tourer built for high-speed mountain hairpins.'
+    description: 'Precision grand tourer built for high-speed mountain hairpins.',
+    price: 9000
   },
   {
     id: 'falco',
@@ -98,7 +103,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 702,
     weightKg: 1430,
     engine: 'Naturally Aspirated V10',
-    description: 'High-revving V10 supercar with aggressive downforce and cornering grip.'
+    description: 'High-revving V10 supercar with aggressive downforce and cornering grip.',
+    price: 16500
   },
   {
     id: 'strale',
@@ -114,7 +120,8 @@ export const CAR_LIST: CarSpec[] = [
     powerHp: 362,
     weightKg: 1150,
     engine: 'Turbocharged V6',
-    description: 'Iconic 1982 homologation special — light, playful, and eager to slide.'
+    description: 'Iconic 1982 homologation special — light, playful, and eager to slide.',
+    price: 4500
   }
 ]
 
@@ -137,13 +144,45 @@ export const CARS: Record<CarId, CarSpec> = {
 const STORAGE_KEY = 'bharat-horizon-car'
 const MAP_STORAGE_KEY = 'bharat-horizon-map'
 const GIR_CAR_STORAGE_KEY = 'bharat-horizon-gir-car'
+const UNLOCKED_CARS_KEY = 'bharat-horizon-unlocked-cars'
+
+export const FREE_CAR_ID: CarId = 'r34'
+
+export function getUnlockedCarIds(): CarId[] {
+  try {
+    const raw = localStorage.getItem(UNLOCKED_CARS_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter((id): id is CarId => typeof id === 'string' && id in CARS)
+        if (!valid.includes(FREE_CAR_ID)) valid.unshift(FREE_CAR_ID)
+        return valid
+      }
+    }
+  } catch {}
+  return [FREE_CAR_ID]
+}
+
+export function isCarUnlocked(id: CarId): boolean {
+  return id === FREE_CAR_ID || getUnlockedCarIds().includes(id)
+}
+
+export function unlockCar(id: CarId) {
+  const list = getUnlockedCarIds()
+  if (!list.includes(id)) {
+    list.push(id)
+    try {
+      localStorage.setItem(UNLOCKED_CARS_KEY, JSON.stringify(list))
+    } catch {}
+  }
+}
 
 export function getSelectedCarId(): CarId {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved && saved in CARS) return saved as CarId
+    if (saved && saved in CARS && isCarUnlocked(saved as CarId)) return saved as CarId
   } catch {}
-  return 'r34'
+  return FREE_CAR_ID
 }
 
 export function setSelectedCarId(id: CarId) {

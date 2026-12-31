@@ -20,6 +20,8 @@ import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 import {addCoins,formatTimeMs,getProgress,recordBestScore,recordBestTime} from '../gameModes.ts'
+import {CARS,isCarUnlocked} from '../cars.ts'
+import {recordTaskDistance,recordTaskDriftScore,recordTaskEventComplete,recordTaskNearMiss,recordTaskTopSpeed} from '../tasks.ts'
 import {musicPlayer} from '../musicPlayer.ts'
 
 const params=new URLSearchParams(location.search)
@@ -28,11 +30,17 @@ const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='bharat-horizon-gir-1'
 function parseCarParam(raw){
-  if(raw===null||raw==='')return 0
+  if(raw===null||raw==='')return CARS.r34.girIndex
   const map={corsa:0,falco:1,strale:2,r34:3,mclaren:4,bugatti:5}
-  if(raw in map)return map[raw]
+  if(raw in map){
+    return isCarUnlocked(raw)?map[raw]:CARS.r34.girIndex
+  }
   const n=Number(raw)
-  return Number.isInteger(n)&&n>=0&&n<lineup.length?n:0
+  if(Number.isInteger(n)&&n>=0&&n<lineup.length){
+    const found=Object.values(CARS).find(c=>c.girIndex===n)
+    if(found&&isCarUnlocked(found.id))return n
+  }
+  return CARS.r34.girIndex
 }
 function settings(){
   const rawCar=params.get('car')
@@ -469,9 +477,21 @@ export class Strada {
         cdEl.textContent=gm.countdown>2.4?'3':gm.countdown>1.4?'2':gm.countdown>0.4?'1':'GO!'
       }
     }else if(cdEl)cdEl.hidden=true
-    if(!gm.finished&&gm.countdown<=0&&mode!=='freeroam'){
-      gm.elapsedMs+=dt*1000
+    if(!gm.finished&&gm.countdown<=0){
+      const stepMeters=Math.abs(s.vel)*dt
       const kmh=Math.abs(s.vel)*3.6
+      recordTaskDistance(stepMeters)
+      recordTaskTopSpeed(kmh)
+      if(mode==='freeroam'){
+        gm.freeRoamDist=(gm.freeRoamDist||0)+stepMeters
+        if(gm.freeRoamDist>=1000){
+          gm.freeRoamDist-=1000
+          addCoins(15)
+          gm.flash='+15 COINS · 1 KM EXPLORED'
+          gm.flashTimer=1.8
+        }
+      }else{
+      gm.elapsedMs+=dt*1000
       if(mode==='checkpoint'){
         const target=(gm.cpIdx+1)*350
         if(s.d>=target){
@@ -479,8 +499,9 @@ export class Strada {
           if(gm.cpIdx>=10){
             gm.finished=true
             const isBest=recordBestTime('gir-checkpoint',gm.elapsedMs)
-            const coins=Math.max(180,Math.round(700-gm.elapsedMs/400))
+            const coins=Math.max(60,Math.min(140,Math.round(170-gm.elapsedMs/1200)))
             addCoins(coins)
+            recordTaskEventComplete()
             this.showModeSummary('CHECKPOINT SPRINT COMPLETE!','10/10 Gates Cleared in Gir Forest','Completion Time',formatTimeMs(gm.elapsedMs),coins,isBest)
           }else{gm.flash=`CHECKPOINT ${gm.cpIdx}/10`;gm.flashTimer=1.8}
         }
@@ -497,15 +518,18 @@ export class Strada {
         }else if(gm.liveDrift>0){
           const banked=Math.round(gm.liveDrift*gm.mult)
           gm.score+=banked
+          recordTaskDriftScore(banked)
           gm.flash=`+${banked} PTS (${gm.mult}×)`;gm.flashTimer=1.8
           gm.liveDrift=0;gm.streak=0;gm.mult=1
         }
         if(gm.driftLeft<=0){
           gm.finished=true
-          gm.score+=Math.round(gm.liveDrift*gm.mult)
+          const tail=Math.round(gm.liveDrift*gm.mult)
+          if(tail>0){gm.score+=tail;recordTaskDriftScore(tail)}
           const isBest=recordBestScore('gir-drift',gm.score)
-          const coins=Math.max(100,Math.round(gm.score/30))
+          const coins=Math.max(45,Math.min(150,Math.round(gm.score/150)))
           addCoins(coins)
+          recordTaskEventComplete()
           this.showModeSummary(gm.score>=15000?'DRIFT TARGET CLEARED!':'DRIFT CHALLENGE OVER','Target: 15,000 PTS','Final Drift Score',`${gm.score.toLocaleString('en-US')} PTS`,coins,isBest)
         }
       }else if(mode==='dodge'){
@@ -513,13 +537,15 @@ export class Strada {
         if(s.wrecked||s.damage>0.28){
           gm.finished=true
           const isBest=recordBestScore('gir-dodge',gm.score)
-          const coins=Math.max(60,Math.round(gm.score/25))
+          const coins=Math.max(30,Math.min(130,Math.round(gm.score/120)))
           addCoins(coins)
+          recordTaskEventComplete()
           this.showModeSummary('TRAFFIC COLLISION!',`Near Misses: ${gm.nearMiss} · Time: ${formatTimeMs(gm.elapsedMs)}`,'High Score',`${gm.score.toLocaleString('en-US')} PTS`,coins,isBest)
         }else if(s.nearby){
           for(const t of s.nearby){
             if(!gm.missedSet.has(t)&&Math.abs(t.d-s.d)<4.5&&Math.abs(t.l-s.l)<3.4&&kmh>65){
               gm.missedSet.add(t);gm.nearMiss++;gm.score+=250
+              recordTaskNearMiss(1)
               gm.flash='NEAR MISS! +250';gm.flashTimer=1.6
             }
           }
@@ -536,10 +562,12 @@ export class Strada {
           gm.finished=true
           const won=gm.elapsedMs<=95000
           const isBest=recordBestTime('gir-timetrial',gm.elapsedMs)
-          const coins=won?600:220
+          const coins=won?130:55
           addCoins(coins)
+          recordTaskEventComplete()
           this.showModeSummary(won?'TIME TRIAL TARGET BEATEN!':'FINISH REACHED!',`Top Speed Trap: ${gm.trapBest} KM/H · Target: 01:35.0`,'Finish Time',formatTimeMs(gm.elapsedMs),coins,isBest)
         }
+      }
       }
     }
     if(badgeEl)badgeEl.textContent=mode==='checkpoint'?'CHECKPOINT SPRINT':mode==='drift'?'DRIFT CHALLENGE':mode==='dodge'?'TRAFFIC DODGE':mode==='timetrial'?'TIME TRIAL':'FREE ROAM'

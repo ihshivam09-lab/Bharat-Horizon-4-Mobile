@@ -116,6 +116,7 @@
               </div>
             </div>
             <div id="garage-stats" class="garage-stats"></div>
+            <div id="garage-buy-row" class="garage-buy-row"></div>
             <div class="paint-section">
               <span class="paint-label">PAINT</span>
               <div id="paint-picker" class="paint-swatches" role="radiogroup" aria-label="Car Paint Color"></div>
@@ -132,6 +133,21 @@
         <!-- Modes Tab -->
         <section id="tab-modes" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
           <div id="mode-picker" role="radiogroup" aria-label="Select Game Mode"></div>
+        </section>
+
+        <!-- Tasks (Daily Missions) Tab -->
+        <section id="tab-tasks" class="fh-panel fh-overlay-panel" role="tabpanel" hidden>
+          <div class="tasks-card">
+            <div class="tasks-head">
+              <div>
+                <span class="garage-class">DAILY MISSIONS · 100% FREE</span>
+                <h2>Tasks &amp; Rewards</h2>
+                <p id="tasks-summary-sub">Complete daily driving missions to earn coins and unlock faster cars.</p>
+              </div>
+              <div id="tasks-count-pill" class="fh-pill">0 / 5 DONE</div>
+            </div>
+            <div id="tasks-list" class="tasks-list"></div>
+          </div>
         </section>
 
         <!-- Music Tab -->
@@ -168,6 +184,7 @@
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="garage">Garage</button>
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="maps">Maps</button>
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="modes">Modes</button>
+          <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="tasks">Tasks <span id="tasks-dot" class="tasks-dot" hidden></span></button>
           <button type="button" class="forza-tab" role="tab" aria-selected="false" data-tab="music">Music</button>
         </nav>
 

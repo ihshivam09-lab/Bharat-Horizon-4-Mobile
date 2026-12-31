@@ -12,6 +12,7 @@ import {lineup,colours} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
+import {CAR_LIST,isCarUnlocked} from '../cars.ts'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -244,7 +245,7 @@ export class Menu {
       body='<div class="stack"><div class="kicker">Bharat Horizon &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-       lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
+       lineup.map((v,i)=>{const spec=CAR_LIST.find(c=>c.girIndex===i);const unlocked=!spec||isCarUnlocked(spec.id);return row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):unlocked?'':'🔒 '+spec.price.toLocaleString('en-US'))}).join('')+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
@@ -476,6 +477,12 @@ export class Menu {
     if(name==='endRaceNow'){app.restart(s.d,'drive');return}
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
+      const spec=CAR_LIST.find(c=>c.girIndex===id)
+      if(spec&&!isCarUnlocked(spec.id)){
+        this.notice=`${spec.name} is locked! Buy for ${spec.price.toLocaleString('en-US')} COINS in Main Garage.`
+        this.build()
+        return
+      }
       this.busy=true
       try{await app.select(id);this.index=id;this.build()}finally{this.busy=false}
       return
