@@ -9,7 +9,10 @@ const {abs,exp,max}=Math
 export const brakeSets=[
   {front:4650,rear:4070,skin:.148,link:237,duct:1,area:.082,soft:433,hot:698,loss:.49},
   {front:5090,rear:4550,skin:.167,link:316,duct:1.26,area:.091,soft:527,hot:799,loss:.43},
-  {front:3220,rear:2900,skin:.132,link:172,duct:.81,area:.061,soft:395,hot:623,loss:.533}
+  {front:3220,rear:2900,skin:.132,link:172,duct:.81,area:.061,soft:395,hot:623,loss:.533},
+  {front:4750,rear:4150,skin:.150,link:250,duct:1.05,area:.084,soft:450,hot:720,loss:.47},
+  {front:5400,rear:4800,skin:.172,link:340,duct:1.32,area:.095,soft:560,hot:840,loss:.41},
+  {front:5300,rear:4700,skin:.170,link:330,duct:1.28,area:.093,soft:550,hot:820,loss:.42}
 ]
 
 function ambient(s,height,shade){
