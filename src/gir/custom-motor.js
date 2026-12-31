@@ -42,7 +42,9 @@ export class CustomMotor extends T.Group {
       surfaceTag: { value: 0.78 },
       playerPos: { value: new T.Vector3() },
       playerDir: { value: new T.Vector3(0, 0, -1) },
-      odometer: { value: 0 }
+      odometer: { value: 0 },
+      coatState: { value: new T.Vector4() },
+      sillState: { value: new T.Vector3() }
     }
     this.material = new T.ShaderMaterial({
       uniforms: this.params,
